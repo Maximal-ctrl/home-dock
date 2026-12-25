@@ -78,7 +78,7 @@
   var sp = M.sp = { now: null, dev: null, pl: null, err: '', next: 0 }, tokB = null, pBusy = false;
   M.redirect = function () { return location.origin + location.pathname.replace(/[^\/]*$/, ''); };
   function cid() { var c = HD.get('musik', 'sp'); return (c && c.key) || ''; }
-  function on() { return !!(HD.local('spt') && cid()); }
+  function on() { var t = HD.local('spt'); return !!(t && (t.g || cid())); }
   function b64(a) { return btoa(String.fromCharCode.apply(null, new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function form(o) { return Object.keys(o).map(function (k) { return k + '=' + encodeURIComponent(o[k]); }).join('&'); }
   async function token(o) {
@@ -86,11 +86,36 @@
     if (!r.ok) { var e = new Error(j.error === 'invalid_grant' ? 'Die Anmeldung ist abgelaufen' : j.error === 'invalid_client' ? 'Die Client-ID stimmt nicht' : 'Spotify antwortet mit Fehler ' + r.status); e.code = j.error; throw e; }
     var old = HD.local('spt') || {}; HD.local('spt', { a: j.access_token, r: j.refresh_token || old.r, x: Date.now() + (j.expires_in - 90) * 1000 }); return j.access_token;
   }
+  /* Eine Anmeldung für alle Geräte: den dauerhaften Schlüssel verwahrt die Server-Funktion, Geräte mit Down-Anmeldung holen dort kurzlebige Zugänge.
+     spt = { a, x, g: 1 } gemeinsam, { a, r, x } nur dieses Gerät, n: 1 frisch angemeldet und noch nicht übergeben */
+  var shNext = 0, shWho = '';
+  function team() { var w = HD.link.who(); if (w !== shWho) { shWho = w; shNext = 0; } return !!w; }
+  async function shared(alt) {
+    var t = HD.local('spt') || {}, j = null, up = function () { return HD.link.spotify({ neu: { cid: cid(), r: t.r } }); };
+    if (t.n && t.r) try { j = await up(); } catch (e) { if (e.code !== 'spotify-ab') throw e; }      /* abgelehnt: vielleicht kam die Übergabe schon an, dann liegt er dort */
+    if (!j) try { j = await HD.link.spotify(alt ? { alt: alt } : {}); } catch (e) { if (e.code !== 'spotify-leer' || !t.r || t.n) throw e; j = await up(); }
+    HD.local('spt', { a: j.a, x: Date.now() + (j.s - 60) * 1000, g: 1 }); shNext = 0; return j.a;
+  }
+  function gone() { HD.local('spt', null); sp.now = null; sp.err = 'Bitte melde dich neu bei Spotify an.'; refresh(1); }
+  async function fresh() {
+    var t = HD.local('spt') || {};
+    if (team() && (t.g || Date.now() > shNext)) try { return await shared(t.g && t.x === 0 ? t.a : ''); }
+    catch (e) {
+      shNext = Date.now() + (e.code === 'spotify-leer' ? 600000 : 300000);
+      if (t.g) { if (e.code === 'spotify-leer' || e.code === 'spotify-ab') gone(); throw e; }
+      if (!t.r) throw e;                                                                             /* sonst weiter wie bisher nur auf diesem Gerät */
+    }
+    if (t.g) { gone(); throw new Error('Bitte melde dich bei Down an'); }
+    if (!t.r) throw new Error('Nicht mit Spotify verbunden'); if (t.x > Date.now()) return t.a;
+    try { return await token({ grant_type: 'refresh_token', refresh_token: t.r }); } catch (e) { if (e.code === 'invalid_grant') gone(); throw e; }
+  }
   function access() {
-    var t = HD.local('spt'); if (!t) return Promise.reject(new Error('Nicht mit Spotify verbunden')); if (t.x > Date.now()) return Promise.resolve(t.a);
-    if (!tokB) tokB = token({ grant_type: 'refresh_token', refresh_token: t.r }).then(function (a) { tokB = null; return a; }, function (e) { tokB = null; if (e.code === 'invalid_grant') { HD.local('spt', null); sp.now = null; sp.err = 'Bitte melde dich neu bei Spotify an.'; refresh(1); } throw e; });
+    var t = HD.local('spt'); if (t && t.x > Date.now() && (t.g || !team() || Date.now() < shNext)) return Promise.resolve(t.a);
+    if (!tokB) tokB = fresh().then(function (a) { tokB = null; return a; }, function (e) { tokB = null; throw e; });
     return tokB;
   }
+  /* Gerät ohne Spotify: nachsehen, ob ein anderes schon verbunden ist */
+  function look() { if (on() || tokB || document.hidden || !team() || Date.now() < shNext) return; access().then(function () { sp.err = ''; sp.next = 0; refresh(1); poll(1); }, function () { }); }
   async function api(m, path, body, again) {
     var a = await access(), r = await fetch(API + path, { method: m, headers: Object.assign({ Authorization: 'Bearer ' + a }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
     if (r.status === 401 && !again) { var t = HD.local('spt'); if (t) { t.x = 0; HD.local('spt', t); } return api(m, path, body, 1); }
@@ -135,10 +160,13 @@
     var v = b64(crypto.getRandomValues(new Uint8Array(48))), st = b64(crypto.getRandomValues(new Uint8Array(12))), ch = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)));
     HD.local('spv', { v: v, s: st, at: Date.now() }); location.href = ACC + 'authorize?' + form({ client_id: cid(), response_type: 'code', redirect_uri: M.redirect(), scope: SC, state: st, code_challenge_method: 'S256', code_challenge: ch });
   };
-  async function finish(code) { var v = HD.local('spv'); if (!v) throw new Error('Tippe zuerst auf „Mit Spotify anmelden“'); await token({ grant_type: 'authorization_code', code: code, redirect_uri: M.redirect(), code_verifier: v.v }); HD.local('spv', null); HD.local('mq', 'spotify'); sp.err = ''; sp.next = 0; await poll(1); }
+  async function finish(code) { var v = HD.local('spv'); if (!v) throw new Error('Tippe zuerst auf „Mit Spotify anmelden“'); await token({ grant_type: 'authorization_code', code: code, redirect_uri: M.redirect(), code_verifier: v.v }); var t = HD.local('spt'); t.n = 1; HD.local('spt', t); shNext = 0; HD.local('spv', null); HD.local('mq', 'spotify'); sp.err = ''; sp.next = 0; await poll(1); }
   A.spcode = async function () { var c = U().val('sp-c').trim(); if (!c) return HD.toast('Füge zuerst den Code ein'); try { await finish(c); HD.toast('Spotify ist verbunden'); } catch (e) { HD.toast(e.message); } A.musik(); };
   A.spcopy = function (id) { var t = $('#' + id); t.focus(); t.setSelectionRange(0, 9999); try { document.execCommand('copy'); HD.toast('Kopiert'); } catch (e) { HD.toast('Markieren und kopieren'); } };
-  A.spout = function () { HD.local('spt', null); sp.now = null; sp.err = ''; A.musik(); U().draw(); }; A.spreset = function () { HD.local('spt', null); HD.local('spv', null); HD.del('musik', 'sp'); A.musik(); };
+  A.spout = async function () {
+    var t = HD.local('spt') || {}; if (t.g) try { await HD.link.spotify({ weg: 1 }); } catch (e) { return HD.toast('Trennen hat nicht geklappt: ' + e.message); }
+    HD.local('spt', null); shNext = Date.now() + 60000; sp.now = null; sp.err = ''; A.musik(); U().draw(); };
+  A.spreset = function () { HD.local('spt', null); HD.local('spv', null); HD.del('musik', 'sp'); A.musik(); };
   /* Rückkehr von Spotify */
   M.back = function () {
     var q = {}; location.search.slice(1).split('&').forEach(function (p) { var i = p.indexOf('='); if (i > 0) q[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' ')); });
@@ -178,17 +206,18 @@
       '<h3>Sender hinzufügen</h3>' + (l.length ? '' : '<div class="chips" style="margin-bottom:10px">' + VOR.map(function (v, i) { return '<button data-a="rv:' + i + '">' + v + '</button>'; }).join('') + '</div>') + U().inp('r-q', 'Name, Musikrichtung oder Link von radio.de', '', 'placeholder="z. B. SWR3" autocomplete="off"') + btn('rq', 'Suchen') + '<div id="r-l"></div><p style="margin-top:14px">Sender aus dem offenen Verzeichnis Radio Browser. radio.de selbst bietet keine Verbindung für andere Apps an.</p>';
   }
   function spHtml() {
-    if (!cid()) return '<p>Du brauchst Spotify Premium und einmalig eine kostenlose eigene App-Kennung von Spotify. Das dauert etwa fünf Minuten.</p><p>1. Öffne das Spotify Dashboard und tippe auf „Create app“. Name und Beschreibung sind frei wählbar.</p><p>2. Trage bei „Redirect URIs“ genau diese Adresse ein und wähle „Web API“:</p><label>Adresse<input id="sp-u" readonly value="' + esc(M.redirect()) + '"></label><div class="btns" style="margin-bottom:14px">' + btn('spcopy:sp-u', 'Adresse kopieren', 'gh') + ext('https://developer.spotify.com/dashboard', 'Dashboard öffnen') + '</div><p>3. Kopiere danach die „Client ID“ hierher.</p>' + U().inp('sp-id', 'Client ID', '', 'autocomplete="off" autocapitalize="off"') + btn('spid', 'Weiter');
-    if (!on()) return (sp.err ? '<p>' + esc(sp.err) + '</p>' : '') + '<p>Melde dich jetzt an. Die Zentrale darf sehen, was läuft, deine Playlists lesen und die Wiedergabe steuern.</p>' + btn('splogin', 'Mit Spotify anmelden') + (HD.local('spv') ? '<h3>Code bekommen?</h3><p>Wenn Spotify im Browser statt in der App landet, füge den Code von dort hier ein.</p>' + U().inp('sp-c', 'Code', '', 'autocomplete="off" autocapitalize="off"') + btn('spcode', 'Verbinden', 'gh') : '') + '<div style="margin-top:20px">' + btn('spreset', 'Andere Client ID', 'gh') + '</div>';
-    return '<div class="chips" style="margin:6px 0 12px"><button data-a="spdev">Gerät</button><button data-a="sppl">Playlists</button></div>' + (sp.now && sp.now.dev && sp.now.dev.supports_volume !== false && sp.now.dev.volume_percent !== null && sp.now.dev.volume_percent !== undefined ? '<label>Lautstärke<input type="range" id="sp-v" min="0" max="100" value="' + sp.now.dev.volume_percent + '"></label>' : '') + '<div id="mu-dev"></div><div class="btns">' + ext((sp.now && sp.now.url) || 'https://open.spotify.com', 'In Spotify öffnen') + btn('spout', 'Trennen', 'gh') + '</div>';
+    var hin = on() ? '' : HD.link.who() ? '' : '<p>Schon auf einem anderen Gerät mit Spotify verbunden? Dann melde dich hier nur bei Down an, Spotify kommt von selbst dazu.</p>' + btn('set:down', 'Bei Down anmelden') + '<h3>Oder hier neu verbinden</h3>';
+    if (!cid() && !on()) return hin + '<p>Du brauchst Spotify Premium und einmalig eine kostenlose eigene App-Kennung von Spotify. Das dauert etwa fünf Minuten.</p><p>1. Öffne das Spotify Dashboard und tippe auf „Create app“. Name und Beschreibung sind frei wählbar.</p><p>2. Trage bei „Redirect URIs“ genau diese Adresse ein und wähle „Web API“:</p><label>Adresse<input id="sp-u" readonly value="' + esc(M.redirect()) + '"></label><div class="btns" style="margin-bottom:14px">' + btn('spcopy:sp-u', 'Adresse kopieren', 'gh') + ext('https://developer.spotify.com/dashboard', 'Dashboard öffnen') + '</div><p>3. Kopiere danach die „Client ID“ hierher.</p>' + U().inp('sp-id', 'Client ID', '', 'autocomplete="off" autocapitalize="off"') + btn('spid', 'Weiter');
+    if (!on()) return hin + (sp.err ? '<p>' + esc(sp.err) + '</p>' : '') + '<p>Melde dich jetzt an. Die Zentrale darf sehen, was läuft, deine Playlists lesen und die Wiedergabe steuern.</p>' + btn('splogin', 'Mit Spotify anmelden') + (HD.local('spv') ? '<h3>Code bekommen?</h3><p>Wenn Spotify im Browser statt in der App landet, füge den Code von dort hier ein.</p>' + U().inp('sp-c', 'Code', '', 'autocomplete="off" autocapitalize="off"') + btn('spcode', 'Verbinden', 'gh') : '') + '<div style="margin-top:20px">' + btn('spreset', 'Andere Client ID', 'gh') + '</div>';
+    return '<div class="chips" style="margin:6px 0 12px"><button data-a="spdev">Gerät</button><button data-a="sppl">Playlists</button></div>' + (sp.now && sp.now.dev && sp.now.dev.supports_volume !== false && sp.now.dev.volume_percent !== null && sp.now.dev.volume_percent !== undefined ? '<label>Lautstärke<input type="range" id="sp-v" min="0" max="100" value="' + sp.now.dev.volume_percent + '"></label>' : '') + '<div id="mu-dev"></div><div class="btns">' + ext((sp.now && sp.now.url) || 'https://open.spotify.com', 'In Spotify öffnen') + btn('spout', (HD.local('spt') || {}).g ? 'Überall trennen' : 'Trennen', 'gh') + '</div>' + ((HD.local('spt') || {}).g ? '<p style="margin-top:14px">Gilt für alle Geräte, auf denen du bei Down angemeldet bist.</p>' : '');
   }
   A.mopen = function (q) { HD.local('mq', q); A.musik(); };
-  A.mq = function (q) { HD.local('mq', q); A.musik(); if (q === 'spotify') { sp.next = 0; poll(); } };
+  A.mq = function (q) { HD.local('mq', q); A.musik(); if (q === 'spotify') { if (!on()) { shNext = 0; look(); } sp.next = 0; poll(); } };
   A.musik = function () {
     var s = src(), old = shown() ? $('.sh').scrollTop : 0, ok = s === 'radio' || on(); U().open('Musik', '<div class="seg2">' + [['radio', 'Radio'], ['spotify', 'Spotify']].map(function (x) { return '<button data-a="mq:' + x[0] + '" class="' + (s === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' + (ok ? '<div id="mu-now">' + now() + '</div>' : '') + (s === 'radio' ? radioHtml() : spHtml()), 'musik'); if (old) $('.sh').scrollTop = old; prog();
   };
   function prog() { var n = sp.now, e = $('#mu-p'); if (!e || !n || !n.d) return; var p = Math.min(n.d, n.p + (n.on ? Date.now() - n.at : 0)); e.style.width = p / n.d * 100 + '%'; $('#mu-t').textContent = min(p); if (n.on && p >= n.d && sp.next - Date.now() < 30000) sp.next = 0; }
   document.addEventListener('change', function (e) { if (e.target.id === 'sp-v') cmd(function () { return api('PUT', '/me/player/volume?volume_percent=' + +e.target.value); }); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { if (sp.next - Date.now() < 31000) sp.next = 0; tAt = 0; } });
-  M.tick = function () { if (rEnd && Date.now() > rEnd) rstop(); title(); poll(); prog(); };
+  M.tick = function () { if (rEnd && Date.now() > rEnd) rstop(); title(); look(); poll(); prog(); };
 })();

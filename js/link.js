@@ -23,6 +23,8 @@
     catch (e) { if (e.off && Date.now() - at < 8000) { var da = await raw('/auth/v1/settings').then(function () { return true; }, function (x) { return !x.off; }); if (da) { var f = new Error('fehlt'); f.status = 404; throw f; } } throw e; }   /* ohne die Funktion blockt schon der Browser: ist Down selbst erreichbar, fehlt sie */
     if (r && r.fehler) { var e = new Error(r.fehler); e.code = r.code; e.erledigt = r.erledigt; throw e; } return r || {}; }
   L.titel = async function (url) { if (!ses()) throw new Error('nicht angemeldet'); return String((await fn({ was: 'titel', url: url })).titel || ''); };      /* Songtitel für Sender, die der Browser nicht direkt lesen darf */
+  L.who = function () { var s = ses(); return s ? s.uid : ''; };
+  L.spotify = function (o) { return fn(Object.assign({ was: 'spotify' }, o)); };                /* gemeinsame Spotify-Anmeldung, siehe musik.js */
   function fnErr(e) { return e.status === 404 ? 'Die Server-Funktion fehlt noch (Anleitung, Abschnitt 4)' : e.message; }
   L.yazioSync = function () {
     if (!ses()) return Promise.resolve(); if (yBusy) { yAgain = true; return yBusy; }
@@ -96,7 +98,7 @@
     try { return await raw(path, Object.assign({ tok: ses().a }, o)); } catch (e) { if (e.status === 401 && !twice) return api(path, o, true); throw e; }
   }
   L.login = async function (mail, pw) { keep(await raw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: mail, password: pw } })); HD.local('dn', null); await L.downSync(); if (dState) throw new Error(dState); L.yazioSync(); L.kalSync(); };
-  L.logout = function () { var s = ses(); HD.local('dnauth', null); HD.local('dn', null); HD.local('dq', null); ['dnj', 'dj', 'dw', 'yz', 'yq', 'kal', 'kq'].forEach(function (k) { HD.local(k, null); }); dState = yErr = yCode = kErr = ''; if (s) raw('/auth/v1/logout?scope=local', { method: 'POST', tok: s.a }).catch(function () {}); };
+  L.logout = function () { var s = ses(); HD.local('dnauth', null); HD.local('dn', null); HD.local('dq', null); ['dnj', 'dj', 'dw', 'yz', 'yq', 'kal', 'kq'].forEach(function (k) { HD.local(k, null); }); dState = yErr = yCode = kErr = ''; if ((HD.local('spt') || {}).g) HD.local('spt', null); if (s) raw('/auth/v1/logout?scope=local', { method: 'POST', tok: s.a }).catch(function () {}); };
   L.down = function () { return ses() ? HD.local('dn') || { rev: 0, n: 0, at: 0 } : null; };
   L.downText = function () { var s = L.down(); if (!s) return dState || 'Nicht verbunden'; if (dState) return dState; if (!s.at) return 'Wird geladen …'; var m = Math.round((Date.now() - s.at) / 6e4); return s.n + (s.n === 1 ? ' Training' : ' Trainings') + ' · abgeglichen ' + (m < 2 ? 'gerade eben' : m < 90 ? 'vor ' + m + ' min' : 'vor ' + Math.round(m / 60) + ' Stunden'); };
 
