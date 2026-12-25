@@ -3,6 +3,7 @@
 //   ZENTRALE_MAIL    deine Down-E-Mail (nur dieses Konto darf die Funktion benutzen)
 //   YAZIO_MAIL, YAZIO_PASSWORT
 //   APPLE_ID, APPLE_APP_PASSWORT  (app-spezifisches Passwort von account.apple.com, nicht dein Apple-Passwort)
+//   Spotify braucht kein Secret, aber einmalig die Tabelle aus zentrale.sql.
 // Yazio ist inoffiziell und kann jederzeit ausfallen. Formate nach juriadams/yazio und fliptheweb/yazio-mcp (MIT).
 // @ts-nocheck
 const env = (k) => (Deno.env.get(k) || '').trim();
@@ -269,6 +270,46 @@ async function titel(url) {
   } catch (e) { if (e instanceof Fehler) throw e; return ''; } finally { clearTimeout(uhr); stop.abort(); }
 }
 
+/* ================= Spotify: eine Anmeldung für alle Geräte =================
+   Der dauerhafte Schlüssel liegt nur in der Tabelle zentrale_zugang (nur diese Funktion kommt heran).
+   Spotify tauscht ihn beim Erneuern aus, deshalb erneuert nur die Funktion und Geräte bekommen kurzlebige Zugänge. */
+let sLauf = null;
+async function tabelle(art, frage, body) {
+  let k = env('SUPABASE_SERVICE_ROLE_KEY'); if (!k) { try { k = Object.values(JSON.parse(env('SUPABASE_SECRET_KEYS')))[0] || ''; } catch { k = ''; } }
+  const r = await fetch(env('SUPABASE_URL') + '/rest/v1/zentrale_zugang' + frage, { method: art, headers: { apikey: k, ...(k.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + k }), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); if (!r.ok) throw new Fehler('Der Speicher für Spotify fehlt noch (Tabelle zentrale_zugang, ' + r.status + ')', 'spotify-speicher');
+  return t.trim() ? JSON.parse(t) : null;
+}
+const sLesen = async () => (await tabelle('GET', '?name=eq.spotify&select=wert'))?.[0]?.wert || null;
+const sWeg = () => tabelle('DELETE', '?name=eq.spotify');
+async function sTausch(cid, r0) {                 // erneuern und sofort sichern
+  let r; try { r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: r0, client_id: cid }) }); }
+  catch { throw new Fehler('Spotify ist gerade nicht erreichbar'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Fehler(j.error === 'invalid_grant' ? 'Bitte melde dich neu bei Spotify an.' : 'Spotify antwortet mit Fehler ' + r.status, j.error === 'invalid_grant' ? 'spotify-ab' : 'spotify');
+  const w = { cid, r: j.refresh_token || r0, a: j.access_token, x: Date.now() + (j.expires_in || 3600) * 1000 };
+  await tabelle('POST', '?on_conflict=name', { name: 'spotify', wert: w, stand: new Date().toISOString() }); return w;
+}
+async function sZugang(b) {
+  if (b.neu) {
+    if (!/^[0-9a-f]{32}$/i.test(b.neu.cid) || typeof b.neu.r !== 'string' || b.neu.r.length < 20 || b.neu.r.length > 2000) throw new Fehler('Spotify-Anmeldung unvollständig', 'spotify');
+    await sLesen();                               // fehlt die Tabelle, den Schlüssel nicht verbrauchen
+    return sTausch(b.neu.cid, b.neu.r);
+  }
+  const w = await sLesen(); if (!w) throw new Fehler('Spotify ist noch nicht verbunden', 'spotify-leer');
+  if (w.x > Date.now() + 120000 && b.alt !== w.a) return w;
+  try { return await sTausch(w.cid, w.r); }
+  catch (e) {
+    if (e.code !== 'spotify-ab') throw e; const n = await sLesen(); if (n && n.r !== w.r) return n;   // ein anderes Gerät war schneller
+    await sWeg(); throw e;
+  }
+}
+async function spotify(b) {
+  while (sLauf) await sLauf; let frei; sLauf = new Promise((ok) => frei = ok);
+  try { if (b.weg) { await sWeg(); return { weg: true }; } const w = await sZugang(b); return { a: w.a, s: Math.round((w.x - Date.now()) / 1000), cid: w.cid }; }
+  finally { sLauf = null; frei(); }
+}
+
 /* ================= Zugang ================= */
 const ausweis = new Map();
 async function darf(req) {
@@ -285,7 +326,7 @@ Deno.serve(async (req) => {
   const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...H, 'Content-Type': 'application/json' } });
   try {
     await darf(req); const b = await req.json();
-    if (b.was === 'yazio') return J(await yazio(b)); if (b.was === 'kalender') return J(await kalenderLesen(b)); if (b.was === 'titel') return J({ titel: await titel(b.url) });
+    if (b.was === 'yazio') return J(await yazio(b)); if (b.was === 'kalender') return J(await kalenderLesen(b)); if (b.was === 'spotify') return J(await spotify(b)); if (b.was === 'titel') return J({ titel: await titel(b.url) });
     throw new Fehler('Unbekannte Anfrage');
   } catch (e) {
     const bekannt = e instanceof Fehler; if (!bekannt) console.error(e?.name, String(e?.stack || '').split('\n')[1]);
