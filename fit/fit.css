@@ -1,5 +1,4 @@
-:root{--bg:#f3f5f9;--card:#fff;--ink:#171b24;--mut:#5d6577;--line:#e4e8f0;--soft:#eef1f7;--blue:#1667f2;--blue2:#e3edff;--green:#1d7a45;--green2:#def3e6;--red:#b3261e;--red2:#fde6e3;--org:#b4550c;--org2:#ffeedd;--shadow:0 1px 2px rgba(23,27,36,.05),0 6px 18px rgba(23,27,36,.05)}
-.dark{--bg:#0f1218;--card:#1a1f29;--ink:#f1f4fa;--mut:#a1aabc;--line:#2b3240;--soft:#242b38;--blue:#5b97ff;--blue2:#1d3157;--green:#6fd598;--green2:#173a27;--red:#ff9a90;--red2:#46201d;--org:#ffb06b;--org2:#43290f;--shadow:none}
+:root{--bg:rgba(14,32,33,.62);--card:rgba(20,42,44,.4);--ink:#fff;--mut:rgba(255,255,255,.8);--line:rgba(255,255,255,.17);--soft:rgba(255,255,255,.15);--blue:#a9d8ff;--blue2:rgba(130,195,255,.26);--green:#b9f3cf;--green2:rgba(150,240,190,.24);--red:#ffc4bc;--red2:rgba(255,92,76,.3);--org:#ffd28a;--org2:rgba(255,180,80,.24);--blur:blur(20px) saturate(165%) brightness(.74);--shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 1px 0 0 rgba(255,255,255,.14),inset -1px 0 0 rgba(255,255,255,.09),inset 0 -1px 0 rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.2)}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:400 16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;min-height:100vh}
@@ -91,3 +90,26 @@ ul.cu{list-style:none;margin:8px 0}ul.cu li{padding:5px 0 5px 28px;position:rela
 @media (min-width:480px){.mv{padding-top:320px}}
 .th img{width:50px;height:50px;object-fit:contain;background:#fff;border-radius:10px;display:block}
 .blk{display:flex;margin:10px 0}.blk i{flex:1;height:6px;border-radius:3px;background:var(--soft);margin-right:4px}.blk i.d{background:var(--blue);opacity:.45}.blk i.n{background:var(--blue)}
+
+
+/* Liquid Glass: gleiches Foto wie in der Zentrale, Karten als Glas darüber */
+html{background:#16241f}body{background:none}
+#bg{position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;background:#16241f}#bg:after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:rgba(6,16,14,.34)}
+.ph0{position:absolute;top:0;right:0;bottom:0;left:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2.4s ease}.ph0.on{opacity:1}
+.c,.opt,.msg.co,#tabs,.md,#ask .in{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.c{border-radius:24px}.opt,.msg.co{box-shadow:var(--shadow)}.opt.on{box-shadow:inset 0 0 0 2.5px var(--blue)}
+.md .c,.md .opt{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.09);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}.md .opt.on{background:var(--blue2);box-shadow:inset 0 0 0 2.5px var(--blue)}
+.top h1,.big{text-shadow:0 1px 12px rgba(0,0,0,.4)}
+#tabs{left:50%;right:auto;width:calc(100% - 24px);max-width:560px;-webkit-transform:translateX(-50%);transform:translateX(-50%);bottom:12px;bottom:calc(8px + env(safe-area-inset-bottom));padding:5px 8px;border:0;border-radius:30px;box-shadow:var(--shadow)}
+#tabs button{border-radius:22px;color:rgba(255,255,255,.85)}#tabs button.on{background:rgba(255,255,255,.92);color:#17322b}
+.b{background:rgba(255,255,255,.94);border-radius:25px}.b,.dark .b{color:#17322b}.b.s,.dark .b.s{color:#fff}.b.o,.dark .b.o{color:var(--blue)}.b.r,.dark .b.r{color:var(--red)}.b.k{border-radius:21px}
+.ch button{border-radius:20px}.ch button.on,.dark .ch button.on,.seg button.on{background:rgba(255,255,255,.94);color:#17322b}
+.ib{border-radius:50%}.top .ib,.tt .ib{background:rgba(255,255,255,.15);margin-left:8px}.top .ib:first-child{margin:0 12px 0 0}
+#modal{background:rgba(4,12,10,.3);align-items:center;padding:14px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+.md{border-radius:30px;max-height:100%;padding:18px;box-shadow:var(--shadow);scrollbar-width:none}.md::-webkit-scrollbar{width:0}
+#rest{background:rgba(16,34,40,.92)}.set.ok .ck,.dark .set.ok .ck{color:#12412a}.msg.me,.dark .msg.me{background:rgba(255,255,255,.94);color:#17322b}
+#ask{background:none;bottom:84px;bottom:calc(80px + env(safe-area-inset-bottom))}
+#toast,.tip{background:#fff;color:#17322b}#toast{border-radius:22px}
+select option{color:#17322b;background:#fff}input[type=date]{color-scheme:dark}.in::-webkit-input-placeholder{color:rgba(255,255,255,.55)}
+.zb{display:inline-flex;align-items:center;height:42px;padding:0 17px 0 11px;margin-bottom:12px;border-radius:21px;background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.4);color:#fff;font-weight:600;font-size:15px;text-decoration:none}.zb .ic{margin-right:5px}
+.lite .c,.lite .opt,.lite .msg.co,.lite #tabs,.lite .md{-webkit-backdrop-filter:none;backdrop-filter:none}.lite{--card:rgba(24,46,44,.8);--bg:rgba(20,40,38,.97)}

@@ -86,7 +86,7 @@
     if (O.step === 1 && !O.goal) return 'Wähle ein Ziel'; if (O.step === 2 && O.level == null) return 'Wähle deine Erfahrung'; if (O.step === 3 && (O.days.length < 2 || O.days.length > 6)) return 'Wähle 2 bis 6 Tage'; if (O.step === 7 && O.act == null) return 'Wie sieht dein Alltag aus?';
   }
   function onboard() {
-    return '<div class="top">' + (O.step || O.redo ? '<button class="ib" data-a="oback" aria-label="Zurück">' + ic('left') + '</button>' : '<a class="ib" href="../index.html" aria-label="Zur Zentrale">' + ic('grid') + '</a>') + '<span class="sp mut" style="text-align:right">' + (O.step + 1) + ' von ' + STEPS.length + '</span></div><div class="steps"><i style="width:' + (O.step + 1) / STEPS.length * 100 + '%"></i></div>' + STEPS[O.step]() + '<div style="margin-top:26px"><button class="b" data-a="onext">' + (O.step === STEPS.length - 1 ? 'Plan erstellen' : 'Weiter') + '</button></div>' + (O.step || O.redo ? '' : '<p class="mut mt" style="text-align:center">Schon auf einem anderen Gerät eingerichtet? Verbinde dort und hier den Sync in der Zentrale unter Apps, Einstellungen.</p>');
+    return '<div class="top">' + (O.step || O.redo ? '<button class="ib" data-a="oback" aria-label="Zurück">' + ic('left') + '</button>' : '') + '<span class="sp mut" style="text-align:right">' + (O.step + 1) + ' von ' + STEPS.length + '</span></div><div class="steps"><i style="width:' + (O.step + 1) / STEPS.length * 100 + '%"></i></div>' + STEPS[O.step]() + '<div style="margin-top:26px"><button class="b" data-a="onext">' + (O.step === STEPS.length - 1 ? 'Plan erstellen' : 'Weiter') + '</button></div>' + (O.step || O.redo ? '' : '<p class="mut mt" style="text-align:center">Schon auf einem anderen Gerät eingerichtet? Melde dich hier und dort in der Zentrale bei Down an, dann erscheint dein Plan von selbst.</p>');
   }
   function begin(p) { O = Object.assign({ step: 0, sex: '', born: '', cm: '', kg: '', goal: '', rate: 0.25, level: null, days: [0, 2, 4], time: 60, eq: ['bb', 'db', 'bench', 'cable', 'machine', 'bar'], focus: [], limits: [], act: null, diet: 0, src: 'yazio', track: 'down', steps: 8000 }, p || {}); }
 
@@ -108,7 +108,7 @@
     show(d.name, '<p class="mut" style="margin-bottom:10px">Deine Vorgaben für diese Einheit. Tracke sie in Down, danach werte ich sie aus. ' + FE.rirText() + '</p>' + d.items.map(function (i) {
       var e = EX[i.ex], n = FE.next(i, dl), g = []; n.sets.forEach(function (s) { var t = (s.kg ? nf(s.kg, 2) + ' kg × ' : '') + s.r + (e.sec ? ' s' : ''), l = g[g.length - 1]; if (l && l.t === t) l.n++; else g.push({ t: t, n: 1 }); });
       return '<section class="c"><button class="row" style="width:100%" data-a="exd:' + i.ex + '">' + thumb(e) + '<span class="sp" style="padding-left:12px"><b>' + esc(e.name) + '</b><span class="mut" style="display:block">' + i.sets + ' Sätze · ' + i.lo + '–' + i.hi + (e.sec ? ' s' : ' Wdh') + ' · ' + i.rest + ' s Pause</span></span></button><h3 class="mt8">' + g.map(function (x) { return x.n + ' × ' + x.t; }).join(', ') + '</h3><p class="mut">' + esc(n.title) + '. ' + esc(n.text) + '</p></section>';
-    }).join('') + (HD.link.down() ? '<button class="b" data-a="dnplan">Als Plan an Down schicken</button>' : '') + '<button class="b s" data-a="golive">Ausnahmsweise hier mitschreiben</button>');
+    }).join('') + (HD.link.down() ? (d.id && HD.link.planInDown() ? '<p class="mut" style="text-align:center;margin-bottom:10px">Liegt schon in Down unter Training, mit diesen Gewichten.</p><a class="b" href="' + HD.link.DOWNAPP + '" target="_blank" rel="noopener">In Down trainieren</a>' : '<button class="b" data-a="dnplan">Als Plan an Down schicken</button>') : '') + '<button class="b s" data-a="golive">Ausnahmsweise hier mitschreiben</button>');
   }
   function dayCard(d, title, miss) {
     var w = {}; d.items.forEach(function (i) { var e = EX[i.ex]; w[e.m] = 1; e.s.forEach(function (m) { w[m] = Math.max(w[m] || 0, 0.35); }); });
@@ -134,7 +134,7 @@
   var R = {};
   R.heute = function () {
     var d = HD.day(), i = FE.info(), a = active(), h = '', dl = FE.deloadDue(), rh = rateHint(), ls = FD.LESSONS[HD.diff('2026-01-01', d) % FD.LESSONS.length], w = HD.get('weights', d), st = FE.steps(d);
-    h += '<div class="top"><h1>Heute</h1><a class="ib" href="../index.html" aria-label="Zur Zentrale">' + ic('grid') + '</a><button class="ib" data-a="prefs" aria-label="Profil und Einstellungen">' + ic('gear') + '</button></div><section class="c">' + week(d) + '</section>';
+    h += '<div class="top"><h1>Heute</h1><button class="ib" data-a="prefs" aria-label="Profil und Einstellungen">' + ic('gear') + '</button></div>' + HD.fire.card('c') + '<section class="c">' + week(d) + '</section>';
     if (a) h += '<section class="c"><p class="mut">Läuft gerade</p><h2>' + esc(a.name) + '</h2><button class="b mt" data-a="live">Weitertrainieren</button></section>';
     else if (i.state === 'today') h += dayCard(i.day, 'Heutiges Training');
     else if (i.state === 'done') h += '<section class="c row"><span class="sp"><span class="tag g">' + ic('check', 15) + 'Erledigt</span><h2 class="mt8">' + esc(i.workout.name) + '</h2><p class="mut">' + FE.weekDone() + ' von ' + FE.plan().days.length + ' Einheiten diese Woche</p></span><button class="b s k" data-a="wo:' + i.workout.id + '">Details</button></section>';
@@ -408,18 +408,19 @@
   function ask(q) { q = q.trim(); if (!q) return; var r = reply(q), l = (HD.local('chat') || []).concat([{ me: 1, t: q }, { t: r[0], a: r[1] }]).slice(-40); HD.local('chat', l); draw(); window.scrollTo(0, 1e6); }
 
   /* ================= Rahmen ================= */
+  var ZB = '<a class="zb" href="../index.html">' + ic('left', 20) + 'Zentrale</a>';                     /* immer sichtbar, auch beim Einrichten und im Training */
   function draw() {
-    charts = {}; document.body.className = HD.local('dark') ? 'dark' : '';
-    if (!FE.prof() || !FE.plan() || O) { if (!O) begin(); $('#tabs').hidden = true; app.innerHTML = onboard(); return; }
+    charts = {}; document.body.className = 'dark ' + (HD.local('glass') || '');
+    if (!FE.prof() || !FE.plan() || O) { if (!O) begin(); $('#tabs').hidden = true; app.innerHTML = ZB + onboard(); return; }
     if (V.live && !active()) V.live = false;
-    $('#tabs').hidden = V.live; app.innerHTML = V.live ? live() : R[V.tab]();
+    $('#tabs').hidden = V.live; app.innerHTML = ZB + (V.live ? live() : R[V.tab]());
     $('#tabs').innerHTML = TABS.map(function (t) { return '<button data-a="tab:' + t[0] + '" class="' + (t[0] === V.tab ? 'on' : '') + '"' + (t[0] === V.tab ? ' aria-current="page"' : '') + '>' + ic(t[1], 24) + t[2] + '</button>'; }).join('');
     if (V.tab === 'prog' && !V.live) photos(); tick();
   }
   function show(t, h, key) { mStack = key || null; modal.innerHTML = '<div class="md" role="dialog" aria-label="' + esc(t) + '"><div class="tt"><h2>' + esc(t) + '</h2><button class="ib" data-a="close" aria-label="Schließen">' + ic('x') + '</button></div>' + h + '</div>'; modal.hidden = false; document.body.style.overflow = 'hidden'; }
   function hide() { modal.hidden = true; modal.innerHTML = ''; document.body.style.overflow = ''; mStack = null; }
   function prefs() {
-    var p = FE.prof(); show('Profil', '<section class="c"><p class="mut">' + ({ cut: 'Fett verlieren', gain: 'Muskeln aufbauen', recomp: 'Recomp' }[p.goal]) + ' · ' + ['Einsteiger', 'Fortgeschritten', 'Erfahren'][p.level] + ' · ' + p.days.length + ' Tage</p><button class="b s k mt" data-a="redo">Angaben und Plan ändern</button></section><section class="c">' + sel('pf-src', 'Kalorienquelle', [['yazio', 'Yazio'], ['own', 'Diese App']], p.src) + sel('pf-tr', 'Training tracke ich mit', [['down', 'Down'], ['own', 'Diese App']], down() ? 'down' : 'own') + inp('pf-st', 'Schrittziel', p.steps, 'inputmode="numeric"') + inp('pf-wa', 'Wasserziel (ml)', FE.waterGoal(), 'inputmode="numeric"') + sel('pf-dk', 'Darstellung', [['', 'Hell'], [1, 'Dunkel']], HD.local('dark') || '') + '<button class="b" data-a="pfsave">Speichern</button></section><section class="c"><h3>Verbundene Apps</h3><div class="li"><span class="sp"><b>Yazio</b><small>' + esc(HD.link.state().text) + '</small></span></div><div class="li"><span class="sp"><b>Down</b><small>' + esc(HD.link.downText()) + '</small></span></div>' + dnBtn() + '</section><section class="c"><h3>Sync</h3><p class="mut">' + esc(HD.syncState.text) + '. Einrichten kannst du ihn in der Zentrale unter Apps, Einstellungen.</p><a class="b s k mt" href="../index.html">Zentrale öffnen</a></section>');
+    var p = FE.prof(); show('Profil', '<section class="c"><p class="mut">' + ({ cut: 'Fett verlieren', gain: 'Muskeln aufbauen', recomp: 'Recomp' }[p.goal]) + ' · ' + ['Einsteiger', 'Fortgeschritten', 'Erfahren'][p.level] + ' · ' + p.days.length + ' Tage</p><button class="b s k mt" data-a="redo">Angaben und Plan ändern</button></section><section class="c">' + sel('pf-src', 'Kalorienquelle', [['yazio', 'Yazio'], ['own', 'Diese App']], p.src) + sel('pf-tr', 'Training tracke ich mit', [['down', 'Down'], ['own', 'Diese App']], down() ? 'down' : 'own') + inp('pf-st', 'Schrittziel', p.steps, 'inputmode="numeric"') + inp('pf-wa', 'Wasserziel (ml)', FE.waterGoal(), 'inputmode="numeric"') + '<button class="b" data-a="pfsave">Speichern</button></section><section class="c"><h3>Verbundene Apps</h3><div class="li"><span class="sp"><b>Yazio</b><small>' + esc(HD.link.state().text) + '</small></span></div><div class="li"><span class="sp"><b>Down</b><small>' + esc(HD.link.downText()) + '</small></span></div>' + dnBtn() + '</section><section class="c"><h3>Deine Geräte</h3><p class="mut">' + esc(HD.link.cloudText()) + '</p><a class="b s k mt" href="../index.html">Zentrale öffnen</a></section>');
   }
   function weigh() { show('Gewicht eintragen', '<p class="mut" style="margin-bottom:12px">Am besten morgens nach dem Aufstehen.</p><div class="two">' + inp('w-kg', 'Kilogramm', (HD.get('weights', HD.day()) || {}).kg, NUM) + inp('w-d', 'Datum', HD.day(), 'type="date" max="' + HD.day() + '"') + '</div><button class="b" data-a="wsave">Speichern</button>'); }
   function toPlan(k, id) { var a = active(), old = a.items[k].ex; editPlan(function (p) { var d = dayOf(p, a.dayId); if (d) d.items.forEach(function (i) { if (i.ex === old) { var n = FE.item(EX[id], i.sets, FE.prof()); Object.assign(i, n); relink(d.items, old, id); } }); }); }
@@ -427,6 +428,7 @@
   function two(s) { var i = s.indexOf(':'); return [s.slice(0, i), s.slice(i + 1)]; }
 
   var X = {
+    fire: function () { var neu = !HD.fire.done() && HD.fire.open() && HD.fire.tap(); if (neu && modal.hidden) return draw(); show('Deine Streak', HD.fire.sheet('b'), 'fire'); },
     tab: function (t) { V.tab = t; hide(); draw(); window.scrollTo(0, t === 'coach' ? 1e6 : 0); }, close: function () { hide(); draw(); }, seg: function (s) { V.seg = s; V.q = ''; draw(); },
     /* Einrichtung */
     opick: function (s) { readO(); var a = two(s), n = a[1]; O[a[0]] = n !== '' && !isNaN(n) ? +n : n; if (a[0] === 'goal') O.rate = n === 'cut' ? 0.5 : 0.25; draw(); },
@@ -543,7 +545,7 @@
     checkin: checkin, cisave: function (t) { var p = FE.prof(); if (t && !p.manual) HD.patch('profile', 'main', { tdee: +t }); HD.put('checkins', HD.day(), { kg: FE.weight(), tdee: +t || 0 }); hide(); draw(); HD.toast('Dein Ziel: ' + nf(FE.target().kcal) + ' kcal'); },
     meas: function () { var l = HD.get('measures', HD.day()) || {}; show('Maße in cm', '<div class="two">' + inp('m-w', 'Taille', l.waist, NUM) + inp('m-a', 'Arm', l.arm, NUM) + '</div><div class="two">' + inp('m-c', 'Brust', l.chest, NUM) + inp('m-t', 'Oberschenkel', l.thigh, NUM) + '</div><button class="b" data-a="msave">Speichern</button>'); }, msave: function () { var o = { waist: HD.num(val('m-w')), arm: HD.num(val('m-a')), chest: HD.num(val('m-c')), thigh: HD.num(val('m-t')) }; if (!o.waist && !o.arm && !o.chest && !o.thigh) return HD.toast('Trag mindestens ein Maß ein'); HD.put('measures', HD.day(), o); hide(); draw(); },
     addph: function () { $('#phf').click(); }, phdel: function (id) { if (confirm('Foto löschen?')) HD.photos.del(id).then(photos); },
-    ask: function (q) { ask(q); }, clr: function () { HD.local('chat', null); draw(); }, prefs: prefs, pfsave: function () { HD.local('dark', val('pf-dk') ? 1 : null); HD.patch('profile', 'main', { src: val('pf-src'), track: val('pf-tr'), water: Math.max(500, Math.min(6000, Math.round(HD.num(val('pf-wa'), 1)) || FE.waterGoal())), steps: Math.max(1000, Math.round(HD.num(val('pf-st'), 1)) || 8000) }); hide(); draw(); }
+    ask: function (q) { ask(q); }, clr: function () { HD.local('chat', null); draw(); }, prefs: prefs, pfsave: function () { HD.patch('profile', 'main', { src: val('pf-src'), track: val('pf-tr'), water: Math.max(500, Math.min(6000, Math.round(HD.num(val('pf-wa'), 1)) || FE.waterGoal())), steps: Math.max(1000, Math.round(HD.num(val('pf-st'), 1)) || 8000) }); hide(); draw(); }
   };
   function formSheet() {
     var f = V.form, r = FE.ready(f), T = { full: ['Volle Einheit', 'Du bist bereit. Zieh deinen Plan durch.'], less: ['Etwas weniger', 'Große Übungen wie geplant, bei den kleinen je ein Satz weniger.'], light: ['Kurz und locker', 'Etwa 30 Minuten mit weniger Sätzen. Hingehen zählt.'] }[r];
@@ -594,5 +596,5 @@
   if (active()) V.live = true;
   if (FE.prof() && FE.plan()) { if (location.hash === '#food') { V.tab = 'food'; V.live = false; } if (location.hash === '#start' && !active()) { var inf = FE.info(); if (inf.state === 'today') { if (down()) var later = inf.day.id; else start(inf.day.name, inf.day.id, inf.day.items); } } }
   if (location.hash) history.replaceState(null, '', location.pathname);
-  draw(); if (later) targets(later); HD.link.fast = true; HD.startSync(90);
+  HD.bg.start(); draw(); if (later) targets(later); HD.link.fast = true; HD.startSync(90);
 })();
