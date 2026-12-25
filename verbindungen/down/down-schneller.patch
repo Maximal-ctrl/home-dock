@@ -1,0 +1,47 @@
+diff --git a/js/sync.js b/js/sync.js
+index 2081472..f6c4bda 100644
+--- a/js/sync.js
++++ b/js/sync.js
+@@ -82,6 +82,16 @@ export function syncNow(o = {}) {
+   return running;
+ }
+ 
++/* Fast live: solange Down offen ist, nur die Versionsnummer im Konto prüfen (winzige Abfrage).
++   Erst wenn ein anderes Gerät etwas geändert hat, läuft der normale Abgleich. */
++async function peek() {
++  if (running || !meta.rev || !cloudReady() || !isLoggedIn() || !navigator.onLine || document.visibilityState !== 'visible') return;
++  try {
++    const head = await rest('user_data', `select=rev&user_id=eq.${currentUser().id}`);
++    if (head?.[0] && head[0].rev !== meta.rev) syncNow();
++  } catch { /* der normale Abgleich meldet Fehler */ }
++}
++
+ async function run() {
+   if (!cloudReady()) return setStatus('local');
+   if (!isLoggedIn()) return setStatus('local');
+@@ -230,12 +240,13 @@ let t = null;
+ export function initSync() {
+   window.addEventListener('down:saved', () => {
+     if (applying || !isLoggedIn()) return;
+-    clearTimeout(t); t = setTimeout(syncNow, 4000);
++    clearTimeout(t); t = setTimeout(syncNow, 2000);
+   });
+   window.addEventListener('online', () => syncNow());
+   window.addEventListener('offline', () => isLoggedIn() && setStatus('offline', 'Offline – wird hochgeladen, sobald du wieder online bist.'));
+   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && isLoggedIn()) syncNow(); });
+   setInterval(() => isLoggedIn() && navigator.onLine && syncNow(), 5 * 60 * 1000);
++  setInterval(peek, 10 * 1000);
+   window.addEventListener('down:auth', () => { if (isLoggedIn()) syncNow(); else setStatus('local'); });
+   if (isLoggedIn()) syncNow(); else setStatus('local');
+ }
+diff --git a/sw.js b/sw.js
+index 7c8a141..290a6fd 100644
+--- a/sw.js
++++ b/sw.js
+@@ -1,5 +1,5 @@
+ // Down – Service Worker: App offline verfügbar machen
+-const VERSION = 'down-v5.6.0';
++const VERSION = 'down-v5.6.1';
+ const ASSETS = [
+   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/figure.css', 'fonts/oswald.woff2', 'fonts/anton.woff2',
+   'js/app.js', 'js/android.js', 'js/store.js', 'js/util.js', 'js/nav.js', 'js/exercises.js', 'js/stats.js', 'js/charts.js',
