@@ -48,15 +48,22 @@
   X.news = async function (force) {
     if (HD.local('newsOff') || nBusy) return; var o = HD.local('news'); if (!force && o && Date.now() - o.at < 30 * 6e4) return; if (o && Date.now() - o.at < 2 * 6e4) return; nBusy = true;
     try {
-      var d = new DOMParser().parseFromString(await (await get('https://www.tagesschau.de/index~rss2.xml')).text(), 'text/xml'), l = [].slice.call(d.querySelectorAll('item'), 0, 15).map(function (x) { var g = function (n) { var e = x.querySelector(n); return e ? e.textContent.trim() : ''; }, u = g('link'), p = new Date(g('pubDate')); return { t: g('title').slice(0, 200), d: g('description').slice(0, 400), u: /^https:\/\//.test(u) ? u : '', at: isNaN(p) ? 0 : +p }; }).filter(function (x) { return x.t; });
+      var d = new DOMParser().parseFromString(await (await get('https://www.tagesschau.de/index~rss2.xml')).text(), 'text/xml'), l = [].slice.call(d.querySelectorAll('item'), 0, 15).map(function (x) { var g = function (n) { var e = x.querySelector(n); return e ? e.textContent.trim() : ''; }, u = g('link'), p = new Date(g('pubDate')); var c = (x.getElementsByTagName('content:encoded')[0] || {}).textContent || '', m = /<img[^>]+src="(https:\/\/images\.tagesschau\.de\/[^"?]+)/.exec(c); return { t: g('title').slice(0, 200), d: g('description').slice(0, 900), i: m ? m[1] : '', u: /^https:\/\//.test(u) ? u : '', at: isNaN(p) ? 0 : +p }; }).filter(function (x) { return x.t; });
       if (l.length) HD.local('news', { at: Date.now(), l: l });
     } catch (e) { /* alte Meldungen bleiben stehen */ }
     nBusy = false; if (shown('news')) A.news();
   };
   function news() { var n = HD.local('news'); return n && !HD.local('newsOff') && Date.now() - n.at < 6 * 36e5 ? n.l : []; }
+  function nImg(x, w) { return x.i ? '<span class="ni"><img src="' + esc(x.i + '?width=' + w) + '" alt="" onerror="this.parentNode.remove()"></span>' : ''; }
+  function nAt(x) { return x.at ? (HD.day(new Date(x.at)) === HD.day() ? 'Heute' : HD.short(HD.day(new Date(x.at)))) + ', ' + hm(new Date(x.at)) + ' Uhr' : ''; }
   A.news = function () {
     var l = news(), off = HD.local('newsOff'); if (!off) X.news();
-    show('news', 'Nachrichten', (off ? '<p>Nachrichten sind ausgeschaltet.</p>' : l.map(function (x) { return '<a class="nw" ' + (x.u ? 'href="' + esc(x.u) + '" target="_blank" rel="noopener"' : '') + '><b>' + esc(x.t) + '</b>' + (x.d && x.d !== x.t ? '<span>' + esc(x.d) + '</span>' : '') + '</a>'; }).join('') || '<p>Gerade nicht erreichbar.</p>') + '<p style="margin-top:12px">Quelle: tagesschau.de</p><div class="btns">' + btn('newsoff', off ? 'Einschalten' : 'Ausschalten', 'gh') + '</div>');
+    show('news', 'Nachrichten', (off ? '<p>Nachrichten sind ausgeschaltet.</p>' : l.map(function (x, i) { return '<button class="nw" data-a="nwo:' + i + '">' + nImg(x, 512) + '<span class="nx"><b>' + esc(x.t) + '</b><small>' + nAt(x) + '</small></span></button>'; }).join('') || '<p>Gerade nicht erreichbar.</p>') + '<p style="margin-top:12px">Quelle: tagesschau.de</p><div class="btns">' + btn('newsoff', off ? 'Einschalten' : 'Ausschalten', 'gh') + '</div>');
+  };
+  A.nwo = function (i) {
+    var l = news(), x = l[i = +i]; if (!x) return A.news();
+    show('nwo', 'Nachricht', '<div class="nbig">' + nImg(x, 1280) + '<small>' + nAt(x) + '</small><h2>' + esc(x.t) + '</h2>' + (x.d && x.d !== x.t ? '<p>' + esc(x.d) + '</p>' : '<p>Zu dieser Meldung gibt es keinen Kurztext.</p>') + '</div><div class="btns">' + btn('news', ic('left', 18) + 'Alle', 'gh') + (l[i + 1] ? btn('nwo:' + (i + 1), 'Nächste' + ic('right', 18)) : '') + '</div>' + (x.u ? '<p class="nts2"><a class="pill gh sm" href="' + esc(x.u) + '" target="_blank" rel="noopener">Bei der Tagesschau lesen</a></p>' : ''));
+    var s = document.querySelector('.sh'); if (s) s.scrollTop = 0;
   };
   A.newsoff = function () { HD.local('newsOff', HD.local('newsOff') ? null : 1); X.news(true); A.news(); };
 
@@ -211,6 +218,7 @@
     var add = function (a, t) { o.push([a, t]); }, al = nextAl();
     if (w) add('warn:0', '⚠️ ' + cap(w.e)); if (al && !U().ready()) add('altest', '🔔 Antippen, damit der Wecker klingeln kann');
     routs().forEach(function (x) { if (!rDone(x) && (x.tod === 'm' && h >= 5 && h < 11 || x.tod === 'a' && h >= 19)) add('rgo:' + x.id, '✨ ' + x.n + ' starten'); });
+    if (h >= 20 && !HD.fire.done()) add('fire', '🔥 Deine Streak ist heute noch offen');
     if (r) add('wx', '🌧️ ' + r);
     up.slice(0, 2).forEach(function (x) { add('tab:plan', (x.e.e || '📅') + ' ' + (x.in > 1 ? HD.dayName(x.in, x.d) : ['Heute', 'Morgen'][x.in]) + (x.e.time ? ' ' + x.e.time : '') + ' ' + x.e.t); });
     HD.all('events').filter(function (e) { return e.cd; }).map(function (e) { var q = HD.nextOn(e); return { e: e, n: q ? HD.diff(d, q) : -1 }; }).filter(function (x) { return x.n > 2; }).sort(function (a, b) { return a.n - b.n; }).slice(0, 1).forEach(function (x) { add('tab:plan', (x.e.e || '📅') + ' ' + x.e.t + ' in ' + x.n + ' Tagen'); });

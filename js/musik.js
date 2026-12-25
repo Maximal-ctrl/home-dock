@@ -184,7 +184,8 @@
     return null;
   }
   M.cur = cur;
-  function bar(c) { return '<button class="mt" data-a="mopen:' + c.q + '" aria-label="Musik öffnen">' + '<span class="cov">' + ic('play', 20) + (/^https:\/\//.test(c.img || '') ? '<img src="' + esc(c.img) + '" alt="" onerror="this.remove()">' : '') + '</span><span class="mx"><b>' + esc(c.t) + '</b><small>' + esc(c.a) + '</small></span></button><button class="mc" data-a="' + (c.q === 'radio' ? 'rstop' : 'spt') + '" aria-label="' + (c.on ? 'Pause' : 'Weiter') + '">' + ic(c.on ? 'pause' : 'play', 24) + '</button>' + (c.q === 'spotify' ? '<button class="mc" data-a="spc:next" aria-label="Nächster Song">' + ic('next', 24) + '</button>' : ''); }
+  function bar(c) { return '<button class="mt" data-a="mopen:' + c.q + '" aria-label="Musik öffnen">' + '<span class="cov">' + ic('play', 20) + (/^https:\/\//.test(c.img || '') ? '<img src="' + esc(c.img) + '" alt="" onerror="this.remove()">' : '') + '</span><span class="mx"><b>' + esc(c.t) + '</b><small>' + esc(c.a) + '</small></span></button>' + side(c, 'prev') + '<button class="mc" data-a="' + (c.q === 'radio' ? 'rstop' : 'spt') + '" aria-label="' + (c.on ? 'Pause' : 'Weiter') + '">' + ic(c.on ? 'pause' : 'play', 24) + '</button>' + side(c, 'next'); }
+  function side(c, k) { var n = k === 'next', r = c.q === 'radio'; return r && stations().length < 2 ? '' : '<button class="mc" data-a="' + (r ? 'rskip:' + (n ? 1 : -1) : 'spc:' + (n ? 'next' : 'previous')) + '" aria-label="' + (n ? 'Nächster ' : 'Vorheriger ') + (r ? 'Sender' : 'Song') + '">' + ic(k, 24) + '</button>'; }
   M.bar = function () { var c = cur(); return c ? '<div class="mbar" id="mbar">' + bar(c) + '</div>' : ''; };
   M.line = function () { var c = cur(); return c && c.on ? '♪ ' + c.t + (c.a && c.a !== 'Radio' ? ' · ' + c.a : '') : ''; };
   M.text = function () { var c = cur(); return c && c.on ? c.t : on() ? 'Radio und Spotify' : 'Radio, Spotify verbinden'; };

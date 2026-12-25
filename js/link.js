@@ -29,7 +29,7 @@
   L.yazioSync = function () {
     if (!ses()) return Promise.resolve(); if (yBusy) { yAgain = true; return yBusy; }
     yBusy = (async function () {
-      var l = q(), s = HD.local('yz') || {}, voll = s.vollAm !== HD.day(); yLast = Date.now(); l.forEach(function (x) { x.raus = 1; }); HD.local('yq', l);   /* ab jetzt nicht mehr verändern, er könnte schon angekommen sein */
+      var l = q(), s = HD.local('yz') || {}, voll = s.vollAm !== HD.day() || !s.serie; yLast = Date.now(); l.forEach(function (x) { x.raus = 1; }); HD.local('yq', l);   /* ab jetzt nicht mehr verändern, er könnte schon angekommen sein */
       try { var r = await fn({ was: 'yazio', heute: HD.day(), voll: voll, auftraege: l }); yErr = yCode = ''; takeYazio(r, voll); }
       catch (e) { if (e.erledigt) done(e.erledigt); yCode = e.status === 404 ? 'fn' : e.code || ''; yErr = fnErr(e); }
     })().then(function () { yBusy = null; if (HD.emit) HD.emit('link'); if (yAgain) { yAgain = false; return L.yazioSync(); } }); return yBusy;
@@ -40,7 +40,7 @@
     done(r.erledigt || {}); var o = HD.local('yz') || {}, tage = {}, ab = HD.addDays(HD.day(), -14), pr = {}, zu;
     [o.tage || {}, r.tage || {}].forEach(function (m) { Object.keys(m).forEach(function (d) { if (d >= ab) tage[d] = m[d]; }); });
     zu = (r.zuletzt || []).concat(o.zuletzt || []).filter(function (x, i, a) { return a.indexOf(x) === i; }).slice(0, 60); zu.forEach(function (i) { var x = (r.produkte || {})[i] || (o.produkte || {})[i]; if (x) pr[i] = x; });
-    HD.local('yz', { stand: Date.now(), vollAm: voll ? HD.day() : o.vollAm, tage: tage, zuletzt: zu, produkte: pr, gewicht: Object.assign({}, o.gewicht, r.gewicht) });
+    HD.local('yz', { stand: Date.now(), vollAm: voll ? HD.day() : o.vollAm, serie: r.serie || o.serie || (voll ? [] : undefined), tage: tage, zuletzt: zu, produkte: pr, gewicht: Object.assign({}, o.gewicht, r.gewicht) });
     Object.keys(r.tage || {}).forEach(function (d) {
       var x = r.tage[d]; if (x.kcal > 0) putIf('health', d, { kcal: x.kcal, p: x.p, c: x.c, f: x.f }); else if (HD.get('health', d)) HD.del('health', d);
       if ((x.wasser > 0 || HD.get('water', d)) && !L.pending(d, 'wasser').length) putIf('water', d, { ml: x.wasser });
@@ -52,6 +52,12 @@
   L.state = function () {
     var s = L.yazio(); if (!ses()) return { on: !!s, bad: true, text: 'Verbinde zuerst dein Down-Konto' }; if (yErr) return { on: !!s, bad: true, text: yErr + (s ? ' · Stand ' + ago(s.stand) : '') };
     if (!s) return { on: false, text: yBusy ? 'Wird geladen …' : 'Nicht verbunden' }; return { on: true, text: q().length ? 'Wird an Yazio übertragen …' : 'Live · ' + ago(s.stand) };
+  };
+  /* Tage in Folge mit Einträgen in Yazio; heute zählt erst, wenn etwas drinsteht */
+  L.eatStreak = function () {
+    var s = L.yazio(); if (!s) return null; var m = {}, n = 0, d = HD.day(); (s.serie || []).forEach(function (x) { m[x] = 1; });
+    Object.keys(s.tage || {}).forEach(function (x) { if (s.tage[x].kcal > 0) m[x] = 1; else delete m[x]; }); if (!m[d]) d = HD.addDays(d, -1);
+    while (m[d]) { n++; d = HD.addDays(d, -1); } return n;
   };
   L.day = function (d) { var s = L.yazio(); return s && s.tage[d] || null; };
   /* Gewicht eintragen: hier merken und an Yazio weitergeben */
@@ -97,8 +103,8 @@
     }
     try { return await raw(path, Object.assign({ tok: ses().a }, o)); } catch (e) { if (e.status === 401 && !twice) return api(path, o, true); throw e; }
   }
-  L.login = async function (mail, pw) { keep(await raw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: mail, password: pw } })); HD.local('dn', null); await L.downSync(); if (dState) throw new Error(dState); L.yazioSync(); L.kalSync(); };
-  L.logout = function () { var s = ses(); HD.local('dnauth', null); HD.local('dn', null); HD.local('dq', null); ['dnj', 'dj', 'dw', 'yz', 'yq', 'kal', 'kq'].forEach(function (k) { HD.local(k, null); }); dState = yErr = yCode = kErr = ''; if ((HD.local('spt') || {}).g) HD.local('spt', null); if (s) raw('/auth/v1/logout?scope=local', { method: 'POST', tok: s.a }).catch(function () {}); };
+  L.login = async function (mail, pw) { keep(await raw('/auth/v1/token?grant_type=password', { method: 'POST', body: { email: mail, password: pw } })); HD.local('dn', null); await L.downSync(); if (dState) throw new Error(dState); cRev = 0; cStop = 0; cloud(); L.yazioSync(); L.kalSync(); };
+  L.logout = function () { var s = ses(); HD.local('dnauth', null); HD.local('dn', null); HD.local('dq', null); ['dnj', 'dj', 'dw', 'yz', 'yq', 'kal', 'kq', 'dps'].forEach(function (k) { HD.local(k, null); }); dState = yErr = yCode = kErr = ''; if ((HD.local('spt') || {}).g) HD.local('spt', null); if (s) raw('/auth/v1/logout?scope=local', { method: 'POST', tok: s.a }).catch(function () {}); };
   L.down = function () { return ses() ? HD.local('dn') || { rev: 0, n: 0, at: 0 } : null; };
   L.downText = function () { var s = L.down(); if (!s) return dState || 'Nicht verbunden'; if (dState) return dState; if (!s.at) return 'Wird geladen …'; var m = Math.round((Date.now() - s.at) / 6e4); return s.n + (s.n === 1 ? ' Training' : ' Trainings') + ' · abgeglichen ' + (m < 2 ? 'gerade eben' : m < 90 ? 'vor ' + m + ' min' : 'vor ' + Math.round(m / 60) + ' Stunden'); };
 
@@ -179,7 +185,7 @@
   }
   L.downSync = function () {
     if (!ses()) return Promise.resolve(); if (busy) { again = true; return busy; }
-    busy = (async function () { try { await flush(); await pull(); dState = ''; } catch (e) { dState = e.message || 'Down-Abgleich fehlgeschlagen'; } })().then(function () { busy = null; if (again) { again = false; return L.downSync(); } }); return busy;
+    busy = (async function () { try { await flush(); await pull(); await planSync(); dState = ''; } catch (e) { dState = e.message || 'Down-Abgleich fehlgeschlagen'; } })().then(function () { busy = null; if (again) { again = false; return L.downSync(); } }); return busy;
   };
   var tap0 = HD.habitTap;
   HD.habitTap = function (h, d, step) {
@@ -189,8 +195,8 @@
   /* Takt, nur solange die Seite sichtbar ist: Down alle 10 s (winzige Abfrage), Yazio alle 2 bis 5 min, Kalender jede Minute; nachts seltener */
   var start0 = HD.startSync, kLast = 0;
   HD.startSync = function (s) {
-    start0(s); var all = function () { if (document.hidden) return; L.downSync(); if (Date.now() - yLast > 15e3) L.yazioSync(); L.kalSync(); }; all();
-    setInterval(function () { if (!document.hidden) L.downSync(); }, 10000);
+    start0(s); var all = function () { if (document.hidden) return; cloud(); L.downSync(); if (Date.now() - yLast > 15e3) L.yazioSync(); L.kalSync(); }; all();
+    setInterval(function () { if (!document.hidden) L.downSync(); }, 10000); setInterval(function () { if (!document.hidden) cloud(); }, 45000);
     setInterval(function () {
       if (document.hidden || !ses()) return; var h = new Date().getHours(), nacht = h < 6, stopp = /fehlt|login|fremd|fn/.test(yCode), y = nacht || stopp ? 18e5 : L.fast ? 12e4 : 3e5;
       if (Date.now() - yLast > y || (q().length && Date.now() - yLast > 3e4 && !stopp)) L.yazioSync(); if (Date.now() - kLast > (nacht || kStop ? 18e5 : 6e4)) L.kalSync();
@@ -228,18 +234,48 @@
   HD.upcoming = (function (up0) { return function (n) { var t = HD.day(); return up0.call(HD, n).filter(function (x) { return !x.e.mehr || (x.d || x.date) === t; }); }; })(HD.upcoming);
   HD.eventsOn = function (d, all) { return on0(d, all).concat(byDay()[d] || []).sort(function (a, b) { return (a.time || '') < (b.time || '') ? -1 : (a.time || '') > (b.time || '') ? 1 : 0; }); };
 
-  /* Einheit mit Zielgewichten als Plan in Down ablegen (überschreibt nur Pläne, die von hier kommen) */
-  L.sendPlan = async function (g) {
-    var dl = FE.isDeload(), rid = 'hz-' + txt(g.id || 'frei', 40).replace(/[^\w-]/g, ''), uid = function () { return HD.uid().replace(/[^\w-]/g, ''); };
-    await change(function (d) {
-      var ex = g.items.map(function (i) {
-        var e = FD.EX[i.ex], x = toDn[i.ex] || (i.ex.indexOf('dn_') === 0 ? i.ex.slice(3) : null), nx = FE.next(i, dl);
-        if (!x) { x = 'c-hz-' + i.ex; d.customExercises = d.customExercises || []; if (!d.customExercises.some(function (c) { return c.id === x; })) d.customExercises.push({ id: x, name: e.name, muscle: Object.keys(OWNM).filter(function (k) { return OWNM[k] === e.m; })[0] || (e.m === 'sdelt' || e.m === 'rdelt' ? 'schultern' : 'ganzkoerper'), secondary: [], equipment: 'Sonstiges', type: e.sec ? 't' : e.inc ? 'w' : 'b', custom: true }); }
-        return { exId: x, note: i.note || '', unilateral: false, ss: null, unit: 'kg', sets: nx.sets.map(function (s) { return { id: uid(), type: 'N', side: null, weight: s.kg ? String(s.kg) : '', reps: e.sec ? '' : String(s.r), time: e.sec ? String(s.r) : '', dist: '', dur: '', done: false }; }) };
+  /* Einheiten mit Zielgewichten als Pläne in Down ablegen (überschreibt nur Pläne, die von hier kommen, erkennbar an „hz-“) */
+  function rid(g) { return 'hz-' + txt(g.id || 'frei', 40).replace(/[^\w-]/g, ''); }
+  function goal(g) { var dl = FE.isDeload(); return g.items.map(function (i) { return { i: i, e: FD.EX[i.ex], s: FE.next(i, dl).sets }; }).filter(function (x) { return x.e; }); }
+  function core(ex) { return JSON.stringify(ex.map(function (x) { return [x.exId, x.note || '', x.sets.map(function (s) { return [s.weight || '', s.reps || '', s.time || '']; })]; })); }
+  function lay(d, gs, all) {
+    var uid = function () { return HD.uid().replace(/[^\w-]/g, ''); }, ch = false, rs = d.routines = d.routines || [], neu = [];
+    gs.forEach(function (g) {
+      var ex = goal(g).map(function (q) {
+        var i = q.i, e = q.e, x = toDn[i.ex] || (i.ex.indexOf('dn_') === 0 ? i.ex.slice(3) : null);
+        if (!x) { x = 'c-hz-' + i.ex; d.customExercises = d.customExercises || []; if (!d.customExercises.some(function (c) { return c.id === x; })) { ch = true; d.customExercises.push({ id: x, name: e.name, muscle: Object.keys(OWNM).filter(function (k) { return OWNM[k] === e.m; })[0] || (e.m === 'sdelt' || e.m === 'rdelt' ? 'schultern' : 'ganzkoerper'), secondary: [], equipment: 'Sonstiges', type: e.sec ? 't' : e.inc ? 'w' : 'b', custom: true }); } }
+        return { exId: x, note: i.note || '', unilateral: false, ss: null, unit: 'kg', sets: q.s.map(function (s) { return { id: uid(), type: 'N', side: null, weight: s.kg ? String(s.kg) : '', reps: e.sec ? '' : String(s.r), time: e.sec ? String(s.r) : '', dist: '', dur: '', done: false }; }) };
       });
-      d.routines = d.routines || []; var old = d.routines.filter(function (r) { return r.id === rid; })[0], v = { id: rid, name: g.name, createdAt: old ? old.createdAt : Date.now(), exercises: ex }; if (old) d.routines[d.routines.indexOf(old)] = v; else d.routines.push(v);
+      var id = rid(g), k = rs.map(function (r) { return r.id; }).indexOf(id), old = rs[k]; if (old && old.name === g.name && core(old.exercises || []) === core(ex)) return; ch = true;
+      if (old) rs[k] = Object.assign({}, old, { name: g.name, exercises: ex }); else neu.push({ id: id, name: g.name, createdAt: Date.now(), exercises: ex });
     });
-  };
+    if (neu.length) rs = d.routines = neu.concat(rs);                               /* neue Pläne nach vorn, damit Down sie gleich auf der Startseite zeigt */
+    if (all) { var ids = gs.map(rid).concat('hz-frei'), rest = rs.filter(function (r) { return !/^hz-/.test(r.id) || ids.indexOf(r.id) > -1; }); if (rest.length !== rs.length) { ch = true; d.routines = rest; } }
+    return ch;
+  }
+  L.sendPlan = async function (g) { await change(function (d) { return lay(d, [g], false); }); };
+  /* Der ganze Coach-Plan liegt immer aktuell in Down: nach jedem Training mit den neuen Zielgewichten */
+  async function planSync() {
+    var p = FE.prof(), pl = FE.plan(); if (!p || !pl || p.track === 'own' || !pl.days.length) return;
+    var sig = JSON.stringify(pl.days.map(function (g) { return [rid(g), g.name, goal(g).map(function (x) { return [x.i.ex, x.i.note || '', x.s.map(function (s) { return [s.kg || 0, s.r]; })]; })]; })); if (HD.local('dps') === sig) return;
+    await change(function (d) { return lay(d, pl.days, true); }); HD.local('dps', sig);
+  }
+  L.planInDown = function () { return !!ses() && !!HD.local('dps') && !!FE.plan(); };
+
+  /* ================= Alle Geräte auf demselben Stand: Plan, Habits, Streak … über die Server-Funktion ================= */
+  var cRev = 0, cBusy = false, cDirty = false, cStop = 0, cT = null, cAt = 0, cErr = '';
+  async function cloud() {
+    if (!ses() || cBusy || Date.now() < cStop) return; cBusy = true;
+    try {
+      var r = await fn({ was: 'stand', rev: cRev }); if (r.rev === undefined) throw new Error('fehlt'); if (r.db && HD.merge(r.db)) cDirty = true; cRev = r.rev;
+      for (var i = 0; cDirty && i < 4; i++) { cDirty = false; r = await fn({ was: 'stand', rev: cRev, db: JSON.parse(HD.exportData()).db }); cRev = r.rev; if (r.konflikt && HD.merge(r.db || {})) cDirty = true; }
+      cAt = Date.now(); cErr = '';
+    } catch (e) { cDirty = true; cErr = e.off ? 'Offline' : e.message; cStop = Date.now() + (e.off ? 2e4 : 3e5); }
+    cBusy = false; if (cDirty && !cErr) more();
+  }
+  function more() { clearTimeout(cT); cT = setTimeout(cloud, 2500); }
+  L.cloud = cloud; L.cloudText = function () { return !ses() ? 'Verbinde zuerst dein Down-Konto' : cErr ? cErr : cAt ? 'Alle Geräte gleich · ' + ago(cAt) : 'Wird abgeglichen …'; };
+  HD.on(function (s) { if (s === 'put' || s === 'del') { cDirty = true; if (ses()) more(); } });
 
   /* ================= Auswertung: Was sagt der Coach? ================= */
   FE.advice = function () {

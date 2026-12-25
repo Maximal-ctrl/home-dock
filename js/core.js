@@ -60,6 +60,7 @@
     if (inn) { save(); emit('sync'); }
     return out;
   }
+  HD.merge = merge;
   HD.exportData = function () { return JSON.stringify({ app: 'zentrale', v: 1, db: db }); };
   HD.importData = function (txt) {
     var j = JSON.parse(txt);
