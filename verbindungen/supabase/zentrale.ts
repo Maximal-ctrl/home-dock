@@ -93,8 +93,9 @@ async function yazio(b) {
   const [sum, gew, ...tg] = await Promise.all([yz('GET', `/user/consumed-items/nutrients-daily?start=${tag(n - 1)}&end=${b.heute}`), yz('GET', `/user/bodyvalues/weight?start=${tag(b.voll ? 90 : 7)}&end=${b.heute}`), ...Array.from({ length: n }, (_, i) => yTag(tag(i), i < 3))]);
   tg.forEach(([t, ids], i) => { const d = tag(i), s = (sum || []).find((x) => String(x.date).slice(0, 10) === d) || {}; tage[d] = { ...t, kcal: Math.round(s.energy || 0), p: Math.round(s.protein || 0), c: Math.round(s.carb || 0), f: Math.round(s.fat || 0) }; folge.push(...ids); });
   const gewicht = {}; (gew || []).sort((x, y) => (x.date < y.date ? -1 : 1)).forEach((x) => { if (x.value) gewicht[String(x.date).slice(0, 10)] = Math.round(x.value * 10) / 10; });
-  const zuletzt = [...new Set(folge)];
-  return { tage, gewicht, zuletzt, produkte: Object.fromEntries(zuletzt.map((i) => [i, produkte.get(i)])), erledigt };
+  const zuletzt = [...new Set(folge)]; let serie;   // Tage mit Einträgen, für die Yazio-Streak
+  if (b.voll) for (const w of [400, 90]) { try { serie = ((await yz('GET', `/user/consumed-items/nutrients-daily?start=${tag(w)}&end=${b.heute}`)) || []).filter((x) => x.energy > 0).map((x) => String(x.date).slice(0, 10)); break; } catch { /* kürzerer Zeitraum */ } }
+  return { tage, gewicht, zuletzt, produkte: Object.fromEntries(zuletzt.map((i) => [i, produkte.get(i)])), erledigt, serie };
 }
 
 /* ================= Apple-Kalender (CalDAV) ================= */
@@ -274,10 +275,10 @@ async function titel(url) {
    Der dauerhafte Schlüssel liegt nur in der Tabelle zentrale_zugang (nur diese Funktion kommt heran).
    Spotify tauscht ihn beim Erneuern aus, deshalb erneuert nur die Funktion und Geräte bekommen kurzlebige Zugänge. */
 let sLauf = null;
-async function tabelle(art, frage, body) {
+async function tabelle(art, frage, body, wunsch) {
   let k = env('SUPABASE_SERVICE_ROLE_KEY'); if (!k) { try { k = Object.values(JSON.parse(env('SUPABASE_SECRET_KEYS')))[0] || ''; } catch { k = ''; } }
-  const r = await fetch(env('SUPABASE_URL') + '/rest/v1/zentrale_zugang' + frage, { method: art, headers: { apikey: k, ...(k.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + k }), 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: body ? JSON.stringify(body) : undefined });
-  const t = await r.text(); if (!r.ok) throw new Fehler('Der Speicher für Spotify fehlt noch (Tabelle zentrale_zugang, ' + r.status + ')', 'spotify-speicher');
+  const r = await fetch(env('SUPABASE_URL') + '/rest/v1/zentrale_zugang' + frage, { method: art, headers: { apikey: k, ...(k.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + k }), 'Content-Type': 'application/json', Prefer: wunsch || 'resolution=merge-duplicates,return=minimal' }, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text(); if (r.status === 409) return null; if (!r.ok) throw new Fehler('Der Speicher fehlt noch (Tabelle zentrale_zugang, ' + r.status + ')', 'spotify-speicher');
   return t.trim() ? JSON.parse(t) : null;
 }
 const sLesen = async () => (await tabelle('GET', '?name=eq.spotify&select=wert'))?.[0]?.wert || null;
@@ -310,6 +311,21 @@ async function spotify(b) {
   finally { sLauf = null; frei(); }
 }
 
+/* ================= Gemeinsamer Stand aller Geräte (Plan, Habits, Streak, Listen …) =================
+   Gemischt wird auf den Geräten. Hier zählt nur eine Nummer mit, damit niemand einen neueren Stand überschreibt. */
+async function stand(b) {
+  const nr = (await tabelle('GET', '?name=eq.stand&select=rev:wert->rev'))?.[0]?.rev || 0, rev = Number(b.rev) || 0;
+  const holen = async () => (await tabelle('GET', '?name=eq.stand&select=wert'))?.[0]?.wert || { rev: 0, db: {} };
+  if (!b.db) return rev === nr && nr ? { rev: nr } : await holen();
+  if (typeof b.db !== 'object' || Array.isArray(b.db) || JSON.stringify(b.db).length > 6e6) throw new Fehler('Der Stand ist ungültig oder zu groß', 'stand');
+  if (rev === nr) {
+    const z = { name: 'stand', wert: { rev: nr + 1, db: b.db }, stand: new Date().toISOString() }, w = 'return=representation';
+    const ok = nr ? await tabelle('PATCH', '?name=eq.stand&wert->>rev=eq.' + nr + '&select=name', z, w) : await tabelle('POST', '?select=name', z, w);
+    if (ok && ok.length) return { rev: nr + 1 };
+  }
+  return { konflikt: true, ...(await holen()) };
+}
+
 /* ================= Zugang ================= */
 const ausweis = new Map();
 async function darf(req) {
@@ -326,7 +342,7 @@ Deno.serve(async (req) => {
   const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...H, 'Content-Type': 'application/json' } });
   try {
     await darf(req); const b = await req.json();
-    if (b.was === 'yazio') return J(await yazio(b)); if (b.was === 'kalender') return J(await kalenderLesen(b)); if (b.was === 'spotify') return J(await spotify(b)); if (b.was === 'titel') return J({ titel: await titel(b.url) });
+    if (b.was === 'yazio') return J(await yazio(b)); if (b.was === 'kalender') return J(await kalenderLesen(b)); if (b.was === 'stand') return J(await stand(b)); if (b.was === 'spotify') return J(await spotify(b)); if (b.was === 'titel') return J({ titel: await titel(b.url) });
     throw new Fehler('Unbekannte Anfrage');
   } catch (e) {
     const bekannt = e instanceof Fehler; if (!bekannt) console.error(e?.name, String(e?.stack || '').split('\n')[1]);
