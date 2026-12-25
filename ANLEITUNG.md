@@ -175,9 +175,13 @@ Die Zentrale zeigt, was gerade läuft, und steuert es: Pause, weiter, vor, zurü
 1. Auf [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) anmelden → „Create app“. Name und Beschreibung sind frei.
 2. Bei „Redirect URIs“ genau die Adresse eintragen, die unter Apps → Musik → Spotify steht, also `https://DEINNAME.github.io/home-dock/`. „Web API“ auswählen, speichern.
 3. Die **Client ID** kopieren und in der Zentrale eintragen. Das „Client Secret“ brauchst du nicht, gib es nirgends ein.
-4. „Mit Spotify anmelden“. Das machst du auf jedem Gerät einmal, die Client ID wandert über den Sync mit.
+4. „Mit Spotify anmelden“. **Das machst du nur einmal, auf einem Gerät, das bei Down angemeldet ist.** Alle anderen Geräte (iPad, altes iPhone) brauchen dann nur noch die Down-Anmeldung: Apps → Einstellungen → Down. Spotify ist dort von selbst verbunden.
 
-Landet die Anmeldung auf dem alten iPhone im Browser statt in der Zentrale, erscheint dort ein Code. Kopiere ihn und füge ihn in der Zentrale unter Musik → Spotify ein.
+Damit das klappt, braucht dein Supabase-Projekt einmalig einen Speicher: SQL Editor → Inhalt von `verbindungen/supabase/zentrale.sql` einfügen → „Run“. Dort liegt der Spotify-Schlüssel, erreichbar nur für die Server-Funktion aus Abschnitt 4b. Ohne Down-Anmeldung oder ohne diesen Speicher gilt die Spotify-Anmeldung wie früher nur auf dem einen Gerät.
+
+„Überall trennen“ unter Musik → Spotify trennt alle Geräte. Ganz entziehen kannst du den Zugang auf spotify.com → Konto → Apps verwalten.
+
+Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in der Zentrale, erscheint dort ein Code. Kopiere ihn und füge ihn in der Zentrale unter Musik → Spotify ein.
 
 „Kein aktives Gerät“ heißt: Öffne Spotify kurz auf dem Handy. Es schläft nach einer Weile ein, und dann kann es niemand von außen starten.
 
@@ -195,7 +199,7 @@ Landet die Anmeldung auf dem alten iPhone im Browser statt in der Zentrale, ersc
 |---|---|
 | Training, Essen, Gewicht, Habits, Termine, Listen, Kacheln, Notizen, Essensplan, Haushalt, Routinen, Radiosender, Haltestellen | Gerät und dein privates Repo |
 | Tokens, Wetter-Ort, Fotos, Wecker, Timer, Gäste-WLAN | nur das jeweilige Gerät |
-| Spotify | Client ID auf dem Gerät und im privaten Repo, Zugang nur auf dem jeweiligen Gerät |
+| Spotify | Client ID auf dem Gerät und im privaten Repo, dauerhafter Schlüssel in deinem Supabase-Projekt (nur für die Server-Funktion lesbar), auf den Geräten nur ein Zugang für höchstens eine Stunde |
 | Down-Zugang | Token nur auf dem jeweiligen Gerät, Passwort nirgends |
 | Yazio- und Apple-Zugang | nur als Secrets in deinem Supabase-Projekt, nie auf dem Gerät |
 | Tagebuch und Apple-Termine | als Kopie auf dem Gerät, nicht im Daten-Repo |
