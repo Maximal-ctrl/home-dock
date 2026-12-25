@@ -1,0 +1,23 @@
+/* Streak-Flamme, von Zentrale und Coach genutzt */
+.flm{position:relative;display:block;flex:none}.flm svg{display:block;overflow:visible}
+.flm path{-webkit-transform-origin:50% 100%;transform-origin:50% 100%}
+.flm .f1{fill:url(#fl1)}.flm .f2{fill:url(#fl2)}.flm .f3{fill:url(#fl3)}
+.flm.wait .f1,.flm.now .f1{fill:url(#fl0);stroke:rgba(255,255,255,.55);stroke-width:2}.flm.wait .f2,.flm.now .f2,.flm.wait .f3,.flm.now .f3{fill:rgba(255,255,255,.16)}
+.flm.now .f2{fill:#ff8a1f;opacity:.75}.flm.now .f3{fill:#ffe98a}
+.flm:before{content:"";position:absolute;left:-28%;right:-28%;top:-8%;bottom:-18%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,130,30,.55),rgba(255,110,20,0));opacity:0}
+.flm.on:before{opacity:1;-webkit-animation:flg 2.6s ease-in-out infinite;animation:flg 2.6s ease-in-out infinite}.flm.now:before{opacity:.5;-webkit-animation:flg 1.8s ease-in-out infinite;animation:flg 1.8s ease-in-out infinite}
+.flm svg{position:relative}
+.flm.on .f1{-webkit-animation:fl1 2.1s ease-in-out infinite;animation:fl1 2.1s ease-in-out infinite}.flm.on .f2{-webkit-animation:fl2 1.5s ease-in-out infinite;animation:fl2 1.5s ease-in-out infinite}.flm.on .f3,.flm.now .f3{-webkit-animation:fl2 1.1s ease-in-out infinite;animation:fl2 1.1s ease-in-out infinite}
+@-webkit-keyframes flg{50%{-webkit-transform:scale(1.14);opacity:.7}}@keyframes flg{50%{transform:scale(1.14);opacity:.7}}
+@-webkit-keyframes fl1{0%,100%{-webkit-transform:scale(1,1) skewX(0)}30%{-webkit-transform:scale(.97,1.05) skewX(2deg)}65%{-webkit-transform:scale(1.03,.97) skewX(-2deg)}}@keyframes fl1{0%,100%{transform:scale(1,1) skewX(0)}30%{transform:scale(.97,1.05) skewX(2deg)}65%{transform:scale(1.03,.97) skewX(-2deg)}}
+@-webkit-keyframes fl2{0%,100%{-webkit-transform:scale(1,1) skewX(0)}40%{-webkit-transform:scale(.92,1.12) skewX(-4deg)}70%{-webkit-transform:scale(1.05,.92) skewX(3deg)}}@keyframes fl2{0%,100%{transform:scale(1,1) skewX(0)}40%{transform:scale(.92,1.12) skewX(-4deg)}70%{transform:scale(1.05,.92) skewX(3deg)}}
+.fire .fb{display:flex;align-items:center;width:100%;text-align:left}.fire .ft{flex:1;min-width:0;padding-left:16px}
+.fire .fn{display:block;font-size:17px;font-weight:600}.fire .fn b{font-size:34px;font-weight:700;letter-spacing:-1px;line-height:1.05}
+.fire .fq{display:block;font-size:14.5px;line-height:1.35;opacity:.92;margin-top:2px}
+.fire .fr{display:flex;flex-wrap:wrap;margin:10px -3px -3px}.fc{display:inline-block;margin:3px;padding:5px 11px;border-radius:14px;font-size:13px;font-weight:600;background:rgba(255,255,255,.16)}
+.fc.now{background:#ff8a1f;color:#2a1000}.fc.on{background:rgba(255,150,50,.32)}
+.fire.on{background-image:radial-gradient(110% 130% at 0 100%,rgba(255,110,20,.34),rgba(255,110,20,0) 62%)}
+.fbig{text-align:center;padding:14px 0 6px}.fbig .flm{margin:0 auto 10px}.fbig b{display:block;font-size:66px;font-weight:700;line-height:1;letter-spacing:-2px}.fbig>span:not(.flm){font-size:17px;font-weight:600}.fbig p{font-size:19px!important;line-height:1.4;margin:14px auto 16px!important;max-width:420px;color:inherit!important}
+.fmid{text-align:center;margin:12px 0!important}
+.fw{display:grid;grid-template-columns:repeat(7,1fr);grid-gap:8px 4px;text-align:center;font-size:12px;margin:18px 0}.fw i{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;margin:4px auto 0;font-style:normal;font-size:14px;background:rgba(255,255,255,.12)}.fw i.d{background:rgba(255,140,40,.35);font-size:18px}.fw i.t{box-shadow:0 0 0 2px rgba(255,255,255,.8)}
+.fst{display:flex;text-align:center;font-size:13px}.fst div{flex:1}.fst b{display:block;font-size:26px;font-weight:600}
