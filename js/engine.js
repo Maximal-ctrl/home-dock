@@ -313,17 +313,51 @@
     return null;
   };
   FE.rate = function (p) { var r = p.goal === 'cut' ? -Math.abs(p.rate || 0.5) : p.goal === 'gain' ? Math.abs(p.rate || 0.25) : 0; if (r < 0 && FE.guard(p)) r = 0; return r; };
-  FE.target = function () {
+  /* Empfehlung des Coachs, aus Verbrauch, Ziel und Gewicht */
+  FE.floor = function (p) { return Math.max(p.sex === 'm' ? 1500 : 1300, FE.formula(p).bmr); };
+  FE.suggest = function (verbrauch) {
     var p = FE.prof(); if (!p) return null;
-    return memo('target', function () {
-      var kg = FE.weight(), f = FE.formula(p), tdee = p.tdee || f.tdee, r = FE.rate(p);
-      var k = p.manual ? p.manual : tdee + r / 100 * kg * 7700 / 7, floor = Math.max(p.sex === 'm' ? 1500 : 1300, f.bmr);
-      var low = k < floor; if (low) k = floor;
-      var ref = Math.min(kg, 27 * Math.pow(p.cm / 100, 2)), pr = Math.round(ref * (r < 0 ? 2.1 : 1.8) / 5) * 5;
-      k = Math.round(k / 10) * 10;
-      var fat = Math.round(Math.max(ref * 0.7, k * 0.27 / 9)), c = Math.max(0, Math.round((k - pr * 4 - fat * 9) / 4));
-      return { kcal: k, p: pr, c: c, f: fat, tdee: Math.round(tdee), floor: low };
-    });
+    var kg = FE.weight(), tdee = verbrauch || p.tdee || FE.formula(p).tdee, r = FE.rate(p), k = tdee + r / 100 * kg * 7700 / 7, floor = FE.floor(p), low = k < floor; if (low) k = floor;
+    var ref = Math.min(kg, 27 * Math.pow(p.cm / 100, 2)), pr = Math.round(ref * (r < 0 ? 2.1 : 1.8) / 5) * 5; k = Math.round(k / 10) * 10;
+    var fat = Math.round(Math.max(ref * 0.7, k * 0.27 / 9)), c = Math.max(0, Math.round((k - pr * 4 - fat * 9) / 4));
+    return { kcal: k, p: pr, c: c, f: fat, tdee: Math.round(tdee), floor: low };
+  };
+  /* Ziele, mit denen ich nicht rechne, weil sie zu niedrig sind */
+  FE.goalBad = function (p, k) { return k < (p.sex === 'm' ? 1500 : 1300) || (!!FE.guard(p) && k < (p.tdee || FE.formula(p).tdee) * 0.95); };
+  /* Es gilt das Ziel aus Yazio (dort änderst du es oder der Coach trägt es ein), ohne Yazio das eigene, sonst die Empfehlung */
+  FE.target = function () {
+    var p = FE.prof(); if (!p) return null; var s = memo('target', function () { return FE.suggest(); }), y = p.src === 'yazio' && HD.link && HD.link.goal ? HD.link.goal() : null, z = y || p.own || (p.manual ? { kcal: p.manual } : null);
+    if (!z || !(z.kcal > 0) || FE.goalBad(p, z.kcal)) return Object.assign({ von: 'coach', zuTief: z && z.kcal > 0 ? z.kcal : 0 }, s);
+    if (!(z.p > 0 && z.f > 0)) z = FE.goalWith(Object.assign({}, s), 'kcal', z.kcal);
+    return { kcal: z.kcal, p: Math.round(z.p), c: Math.round(z.c || 0), f: Math.round(z.f), tdee: s.tdee, floor: false, von: y ? 'yazio' : 'eigen' };
+  };
+  /* Einen Wert ändern: Protein und Fett bleiben, die Kohlenhydrate gleichen aus */
+  FE.goalWith = function (g, was, n) {
+    var o = { kcal: g.kcal, p: g.p, c: g.c, f: g.f }, d = was === 'kcal' ? (n - g.kcal) / 4 : was === 'p' ? g.p - n : was === 'f' ? (g.f - n) * 9 / 4 : 0; o[was] = Math.round(n);
+    if (was === 'c') o.kcal = Math.round(g.kcal + (n - g.c) * 4); else o.c = Math.round(g.c + d); if (o.c < 0) { o.f = Math.max(0, Math.round(o.f + o.c * 4 / 9)); o.c = 0; } return o;
+  };
+  /* Auswertung der letzten sieben Tage; halb eingetragene Tage zählen nicht mit */
+  FE.foodReport = function () {
+    var p = FE.prof(), t = FE.target(); if (!p || !t) return null; var td = HD.day(), L = HD.link, o = { days: [], half: 0, hit: 0, l: [] }, we = [], wt = [], i, nf = HD.nf;
+    var mean = function (a) { return a.length ? sum(a, function (x) { return x; }) / a.length : 0; }, add = function (e, h, x, a) { o.l.push({ e: e, h: h, x: x, a: a }); };
+    for (i = 1; i <= 21; i++) {
+      var d = HD.addDays(td, -i), x = FE.intake(d), y = L.day(d), z = p.src === 'yazio' && y && y.ziel && y.ziel.kcal > 0 && !FE.goalBad(p, y.ziel.kcal) ? y.ziel : t; if (!x.any || !(x.kcal > 0)) continue;
+      if (x.kcal < z.kcal * 0.45) { if (i <= 7) o.half++; continue; } (HD.wd(d) > 4 ? we : wt).push(x.kcal); if (i > 7) continue;
+      o.days.push({ d: d, x: x, z: z }); if (Math.abs(x.kcal - z.kcal) <= z.kcal * 0.1) o.hit++;
+    }
+    var n = o.n = o.days.length, av = function (q, k) { return mean(o.days.map(function (e) { return e[q][k] || 0; })); };
+    if (n < 3) { o.state = 'wenig'; o.title = 'Noch zu wenig Tage'; o.text = n + ' von 7 Tagen ' + (n === 1 ? 'ist' : 'sind') + ' vollständig eingetragen' + (o.half ? ', ' + o.half + (o.half === 1 ? ' weiterer' : ' weitere') + ' nur teilweise' : '') + '. Ab drei Tagen sage ich dir, ob du auf Kurs bist.'; return o; }
+    o.k = Math.round(av('x', 'kcal')); o.zk = Math.round(av('z', 'kcal')); o.p = Math.round(av('x', 'p')); o.zp = Math.round(av('z', 'p')); o.c = Math.round(av('x', 'c')); o.f = Math.round(av('x', 'f')); o.zf = Math.round(av('z', 'f'));
+    var df = o.k - o.zk, off = Math.abs(df) > o.zk * 0.07, pl = o.p < o.zp * 0.9, g = !!FE.guard(p), ck = FE.checkin(), kg = ck.weekly !== null ? ' Dein Gewicht verändert sich um ' + (ck.weekly > 0 ? '+' : '') + nf(ck.weekly, 2) + ' kg pro Woche, geplant sind ' + (ck.goal > 0 ? '+' : '') + nf(ck.goal, 2) + '.' : '';
+    if (off && !(df > 0 && g)) add(df < 0 ? '📉' : '📈', nf(Math.abs(df)) + ' kcal ' + (df < 0 ? 'unter' : 'über') + ' deinem Ziel', 'Im Schnitt ' + nf(o.k) + ' statt ' + nf(o.zk) + ' kcal. ' + (df < 0 ? 'Eine zusätzliche Kleinigkeit am Tag reicht oft schon.' : 'Schau zuerst auf Getränke, Snacks und Öl beim Kochen.'));
+    else add('🎯', 'Kalorien passen', 'Im Schnitt ' + nf(o.k) + ' kcal, Ziel ' + nf(o.zk) + '. ' + o.hit + ' von ' + n + ' Tagen lagen im Zielbereich.');
+    add('🥩', pl ? 'Zu wenig Protein' : 'Protein passt', 'Im Schnitt ' + o.p + ' g, Ziel ' + o.zp + ' g.' + (pl ? ' Es fehlen etwa ' + (o.zp - o.p) + ' g am Tag.' : ''));
+    if (o.f < FE.weight() * 0.5 && o.f < o.zf * 0.8) add('🥑', 'Wenig Fett', 'Im Schnitt ' + o.f + ' g, Ziel ' + o.zf + ' g. Nüsse, Ei, Öl oder fetter Fisch helfen.');
+    if (we.length >= 2 && wt.length >= 4 && !g) { var w = Math.round(mean(we) - mean(wt)); if (w > o.zk * 0.15) add('🗓️', 'Am Wochenende mehr', 'Samstag und Sonntag isst du im Schnitt ' + nf(w) + ' kcal mehr als unter der Woche.'); }
+    if (kg) add('⚖️', ck.verdict === 'track' ? 'Gewicht auf Kurs' : 'Gewicht nicht ganz im Plan', kg.trim());
+    var ok = !off && !pl && (!ck.verdict || ck.verdict === 'track'); o.state = ok ? 'gut' : 'offen'; o.title = ok ? 'Du bist auf Kurs' : 'Noch nicht ganz auf Kurs';
+    o.text = ok ? 'Kalorien und Protein passen' + (ck.verdict ? ', dein Gewicht auch' : '') + '. Am Ziel würde ich nichts ändern.' : !off && !pl ? 'Du isst nach Plan, aber das Gewicht reagiert anders als gedacht. Dann stimmt das Ziel noch nicht, lass es neu berechnen.' : off && ck.verdict === 'track' ? 'Dein Gewicht läuft trotzdem wie geplant. Dann passt eher das Ziel nicht ganz, lass es neu berechnen.' : 'Triff zuerst dein aktuelles Ziel, bevor wir es verändern.';
+    var gc = p.src === 'yazio' && L.goalChange && L.goalChange(); if (gc && gc.d > o.days[o.days.length - 1].d) o.text += ' Dein neues Ziel gilt seit dem ' + HD.short(gc.d) + ', die Tage davor messe ich am alten.'; return o;
   };
   FE.foods = function (d) { return HD.all('foods').filter(function (x) { return x.date === d; }); };
   FE.intake = function (d) {
