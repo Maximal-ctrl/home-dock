@@ -51,6 +51,8 @@ async function yAuftrag(a) {
     await yz('POST', '/user/water-intake', [{ date: wann, water_intake: Math.max(0, ist + ml) }]);
   } else if (a.art === 'gewicht') {
     await yz('POST', '/user/bodyvalues', { weight: [{ id: a.id, date: wann, value: zahl(a.kg, 25, 350, 'Gewicht') }] });
+  } else if (a.art === 'ziel') {                  // Tagesziel ab diesem Datum, alles andere (Wasser, Schritte, Zielgewicht) bleibt
+    await yz('PATCH', '/user/goals', { goals: { 'energy.energy': zahl(a.kcal, 1300, 7000, 'Kalorienziel'), 'nutrient.protein': zahl(a.p, 0, 600, 'Protein'), 'nutrient.carb': zahl(a.c, 0, 1200, 'Kohlenhydrate'), 'nutrient.fat': zahl(a.f, 0, 400, 'Fett') }, date: a.datum });
   } else if (a.art === 'essen') {
     if (![0, 1, 2, 3].includes(a.mahlzeit)) throw new Fehler('Mahlzeit fehlt', 'auftrag');
     const da = (await yz('GET', '/user/consumed-items?date=' + a.datum)) || {};
