@@ -22,7 +22,11 @@ Zwei Apps in einer Webseite, ohne eigenen Server und ohne laufende Kosten:
 
 Quer und hochkant funktionieren beide. Nach drei Minuten ohne Berührung springt das Dock zur Uhr zurück, nachts dimmt es.
 
-## 3. Sync zwischen Handy und Dock
+## 3. Alle Geräte auf demselben Stand
+
+Melde dich auf jedem Gerät in der Zentrale bei Down an (Apps → Einstellungen → Down). Plan, Habits, Streak, Listen und Notizen gleichen sich dann von selbst ab. Sie liegen dafür in deinem eigenen Supabase-Projekt (Tabelle `zentrale_zugang`, Zeile `stand`), nur die Server-Funktion kommt daran. Mehr ist nicht nötig.
+
+Zusätzlich kannst du eine Sicherung bei GitHub einrichten:
 
 1. Ein zweites Repo anlegen, **privat**, z. B. `zentrale-daten` (mit README, damit es nicht leer ist).
 2. github.com → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token
@@ -186,6 +190,10 @@ Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in d
 „Kein aktives Gerät“ heißt: Öffne Spotify kurz auf dem Handy. Es schläft nach einer Weile ein, und dann kann es niemand von außen starten.
 
 ## 10. Trainer: was du einstellen kannst
+
+**Streak:** Tippe jeden Abend zwischen 17 und 4 Uhr einmal auf die Flamme (Startseite, Fitness oder Coach). Ein ausgelassener Abend setzt sie zurück. Die Yazio-Streak daneben zählt die Tage in Folge mit Einträgen in Yazio.
+
+**Plan in Down:** Der Plan des Coachs liegt automatisch in Down unter Training. Nach jeder Einheit passt er dort die Zielgewichte an. Deine eigenen Pläne in Down bleiben unberührt; Änderungen am Coach-Plan machst du im Coach, sonst werden sie beim nächsten Anpassen überschrieben.
 
 - **Körperkarte:** Training → Übungen. Tippe auf einen Muskel für passende Übungen, Umfang, Erholung und Dehnung.
 - **Übungsseite:** Zeichnung mit Start und Ende, Technik, typische Fehler und ein Link zum Video bei MuscleWiki oder YouTube.
