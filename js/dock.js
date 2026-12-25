@@ -42,7 +42,7 @@
   function clock() { var d = new Date(); return HD.z(d.getHours()) + ':' + HD.z(d.getMinutes()); }
   function dateline() { var t = HD.day(); return HD.WDL[HD.wd(t)] + ', ' + new Date().getDate() + '. ' + HD.MON[new Date().getMonth()]; }
   /* Tagesziele: vom Coach, sonst aus Yazio */
-  function goalOf() { var y = HD.link.day(HD.day()), z = y && y.ziel || {}; return FE.target() || { kcal: z.kcal || 0, p: z.p || 0, c: z.c || 0, f: z.f || 0 }; }
+  function goalOf() { var z = HD.link.ziel(HD.day()) || {}; return FE.dayGoal(HD.day()) || { kcal: z.kcal ? z.kcal + z.plus : 0, p: z.p || 0, c: z.c || 0, f: z.f || 0 }; }
   function rings() {
     var d = HD.day(), t = goalOf(), i = FE.intake(d), s = FE.steps(d);
     return '<div class="rings"><button data-a="food">' + ring(i.kcal, t.kcal, '#ffd28a', 68, nf(i.kcal)) + 'Kalorien<br>' + (t.kcal ? 'von ' + nf(t.kcal) : 'heute') + '</button>' +
@@ -75,7 +75,7 @@
     fit: function () {
       var links = (HD.link.yazio() ? ext(HD.link.YAZIO, 'pill gh', ic('fork', 18) + 'Yazio') : '<button class="pill gh" data-a="yazio">' + ic('fork', 18) + 'Yazio</button>') + ext(HD.link.DOWNAPP, 'pill gh', ic('dumbbell', 18) + 'Down') + '<a class="pill" href="fit/index.html">Coach</a>';
       if (!FE.prof() || !FE.plan()) return '<div class="head"><h1>Fitness</h1>' + links + '</div><div class="cols"><div>' + HD.fire.card('glass card') + '<section class="glass card">' + setupFit() + '</section></div><div><section class="glass card">' + rings() + '</section>' + yzCard(FE.intake(HD.day()), goalOf()) + '</div></div>';
-      var d = HD.day(), mo = HD.monday(d), pl = FE.plan(), i = FE.info(), day = i.day || (i.next && i.next.day), wk = '', t = FE.trend(), t7 = FE.trendAt(HD.addDays(d, -7)), it = FE.intake(d), tg = FE.target();
+      var d = HD.day(), mo = HD.monday(d), pl = FE.plan(), i = FE.info(), day = i.day || (i.next && i.next.day), wk = '', t = FE.trend(), t7 = FE.trendAt(HD.addDays(d, -7)), it = FE.intake(d), tg = goalOf();
       for (var n = 0; n < 7; n++) { var x = HD.addDays(mo, n), dn = FE.onDay(x).length; wk += '<div>' + HD.WD[n] + '<i class="' + (dn ? 'd' : pl.days.some(function (q) { return q.wd === n; }) ? 'p' : '') + '">' + (dn ? ic('check', 17) : +x.slice(8)) + '</i></div>'; }
       return '<div class="head"><h1>Fitness</h1>' + links + '</div><div class="cols"><div>' + HD.fire.card('glass card') +
         '<section class="glass card">' + rings() + woLine() + '</section>' + coachLine() + drinkCard() + '<section class="glass card"><div class="week">' + wk + '</div><p class="mut" style="margin-top:8px">' + FE.weekDone() + ' von ' + pl.days.length + ' Einheiten diese Woche · Serie: ' + FE.weekStreak() + (FE.weekStreak() === 1 ? ' Woche' : ' Wochen') + '</p>' + recent() + '</section></div><div>' + yzCard(it, tg) +
@@ -136,7 +136,7 @@
     var y = HD.link.day(HD.day()), st = HD.link.state(), m = y && y.mehr || {}, fs = HD.link.foods(HD.day()), h = bar('Kalorien', it.kcal, tg.kcal, 'kcal') + bar('Protein', it.p, tg.p, 'g') + bar('Kohlenhydrate', it.c, tg.c, 'g') + bar('Fett', it.f, tg.f, 'g');
     var x = [['bal', 'Ballaststoffe'], ['zu', 'Zucker'], ['gf', 'Gesättigte Fette'], ['sa', 'Salz']].filter(function (a) { return m[a[0]] != null; }).map(function (a) { return a[1] + ' ' + nf(m[a[0]], 1) + ' g'; }).join(' · ');
     if (x) h += '<p class="mut" style="margin-top:8px">' + x + '</p>';
-    if (y && y.ziel && y.ziel.kcal && tg.kcal && Math.abs(y.ziel.kcal - tg.kcal) > 50) h += '<p class="mut" style="margin-top:8px">In Yazio steht als Ziel ' + nf(y.ziel.kcal) + ' kcal, dein Coach empfiehlt ' + nf(tg.kcal) + ' kcal.</p>';
+    if (tg.plus) h += '<p class="mut" style="margin-top:8px">Ziel mit ' + nf(tg.plus) + ' kcal Bewegung</p>';
     ['Frühstück', 'Mittagessen', 'Abendessen', 'Snacks'].forEach(function (n, i) { var l = fs.filter(function (f) { return f.m === i; }); if (l.length) h += '<div class="ex"><span style="padding-right:12px"><b>' + n + '</b><br><span class="mut">' + l.map(function (f) { return esc(f.n); }).join(', ') + '</span></span><span>' + nf(l.reduce(function (s, f) { return s + (f.k || 0); }, 0)) + ' kcal</span></div>'; });
     return '<section class="glass card">' + (HD.link.yazio() ? ext(HD.link.YAZIO, 'yz', '<div class="row"><h2 class="sp" style="margin:0">Yazio</h2><span class="mut">Öffnen</span>' + ic('right', 18) + '</div>' + h) : '<h2>Ernährung</h2>' + h) +
       '<div class="row" style="margin-top:12px"><span class="sp mut">' + esc(st.text) + (HD.link.eatStreak() ? '<br>🥗 ' + HD.fire.days(HD.link.eatStreak()) + ' in Folge getrackt' : '') + '</span>' + (HD.link.yazio() ? '<button class="pill gh" data-a="yzget">Neu laden</button><a class="pill" style="margin-left:8px" href="fit/index.html#food">' + ic('plus', 18) + 'Essen</a>' : '<button class="pill gh" data-a="yazio">Verbinden</button>') + '</div></section>';

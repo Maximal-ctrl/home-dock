@@ -331,6 +331,8 @@
     if (!(z.p > 0 && z.f > 0)) z = FE.goalWith(Object.assign({}, s), 'kcal', z.kcal);
     return { kcal: z.kcal, p: Math.round(z.p), c: Math.round(z.c || 0), f: Math.round(z.f), tdee: s.tdee, floor: false, von: y ? 'yazio' : 'eigen' };
   };
+  /* Was an diesem Tag gegessen werden darf: Ziel plus Bewegung, wenn Yazio sie anrechnet */
+  FE.dayGoal = function (d) { var t = FE.target(), p = FE.prof(), y = t && p.src === 'yazio' && HD.link.ziel ? HD.link.ziel(d) : null, b = y && y.plus > 0 ? y.plus : 0; return t && Object.assign({}, t, { kcal: t.kcal + b, plus: b }); };
   /* Einen Wert ändern: Protein und Fett bleiben, die Kohlenhydrate gleichen aus */
   FE.goalWith = function (g, was, n) {
     var o = { kcal: g.kcal, p: g.p, c: g.c, f: g.f }, d = was === 'kcal' ? (n - g.kcal) / 4 : was === 'p' ? g.p - n : was === 'f' ? (g.f - n) * 9 / 4 : 0; o[was] = Math.round(n);
@@ -341,7 +343,7 @@
     var p = FE.prof(), t = FE.target(); if (!p || !t) return null; var td = HD.day(), L = HD.link, o = { days: [], half: 0, hit: 0, l: [] }, we = [], wt = [], i, nf = HD.nf;
     var mean = function (a) { return a.length ? sum(a, function (x) { return x; }) / a.length : 0; }, add = function (e, h, x, a) { o.l.push({ e: e, h: h, x: x, a: a }); };
     for (i = 1; i <= 21; i++) {
-      var d = HD.addDays(td, -i), x = FE.intake(d), y = L.day(d), z = p.src === 'yazio' && y && y.ziel && y.ziel.kcal > 0 && !FE.goalBad(p, y.ziel.kcal) ? y.ziel : t; if (!x.any || !(x.kcal > 0)) continue;
+      var d = HD.addDays(td, -i), x = FE.intake(d), y = p.src === 'yazio' ? L.ziel(d) : null, z = y && !FE.goalBad(p, y.kcal) ? { kcal: y.kcal + y.plus, p: y.p, c: y.c, f: y.f } : t; if (!x.any || !(x.kcal > 0)) continue;
       if (x.kcal < z.kcal * 0.45) { if (i <= 7) o.half++; continue; } (HD.wd(d) > 4 ? we : wt).push(x.kcal); if (i > 7) continue;
       o.days.push({ d: d, x: x, z: z }); if (Math.abs(x.kcal - z.kcal) <= z.kcal * 0.1) o.hit++;
     }
@@ -375,7 +377,7 @@
     if (kind === 'water') return FE.water(d) >= FE.waterGoal() ? 1 : 0;
     if (kind === 'fast') return HD.all('fasts').some(function (f) { return f.day === d && (f.e - f.s) / 36e5 >= f.goal; }) ? 1 : 0;
     if (kind === 'weigh') return HD.get('weights', d) ? 1 : 0;
-    var t = FE.target(), i = FE.intake(d); if (!t || !i.any) return 0;
+    var t = FE.dayGoal(d), i = FE.intake(d); if (!t || !i.any) return 0;
     if (kind === 'protein') return i.p >= t.p * 0.95 ? 1 : 0;
     if (kind === 'kcal') return Math.abs(i.kcal - t.kcal) <= t.kcal * 0.1 ? 1 : 0;
     return 0;

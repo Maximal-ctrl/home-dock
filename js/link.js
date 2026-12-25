@@ -67,12 +67,14 @@
     return l.concat(L.pending(d, 'essen').filter(function (x) { return !have[x.id]; }).map(function (x) { return { n: x.n, k: x.k, p: x.p, c: x.c, f: x.f, g: x.g || 0, m: x.mahlzeit, wait: 1 }; }));
   };
   /* Tagesziel in Yazio: Änderungen dort gelten hier sofort, Änderungen vom Coach gehen als Auftrag dorthin */
-  function lastGoal() { var s = L.yazio(), t = s && s.tage || {}, td = HD.day(), d = Object.keys(t).filter(function (x) { return x <= td && t[x].ziel && t[x].ziel.kcal > 0; }).sort().pop(); return d ? t[d].ziel : null; }
+  /* Yazio schlägt verbrannte Kalorien auf das Tagesziel auf. „kcal“ ist hier das eigentliche Ziel, „plus“ die Bewegung dieses Tages. */
+  L.ziel = function (d) { var x = L.day(d), z = x && x.ziel; if (!z || !(z.kcal > 0)) return null; var plus = z.plus != null ? z.plus : x.sport || 0; return { kcal: Math.round(z.kcal - plus), p: z.p, c: z.c, f: z.f, plus: Math.round(plus) }; };
+  function lastGoal() { var s = L.yazio(), t = s && s.tage || {}, td = HD.day(), d = Object.keys(t).filter(function (x) { return x <= td && t[x].ziel && t[x].ziel.kcal > 0; }).sort().pop(); return d ? L.ziel(d) : null; }
   L.goalWait = function () { return q().filter(function (x) { return x.art === 'ziel'; }).pop() || null; };
   L.goal = function () { return L.goalWait() || lastGoal(); };
   L.setGoal = function (g) { HD.local('yq', q().filter(function (x) { return x.art !== 'ziel' || x.raus; })); var ok = L.order('ziel', { kcal: g.kcal, p: g.p, c: g.c, f: g.f }); if (ok) HD.emit('link'); return ok; };
   /* Wann hat sich das Ziel zuletzt geändert (14 Tage)? */
-  L.goalChange = function () { var s = L.yazio(), t = s && s.tage || {}, l = Object.keys(t).filter(function (x) { return t[x].ziel && t[x].ziel.kcal > 0; }).sort(), i; for (i = l.length - 1; i > 0; i--) { var a = t[l[i - 1]].ziel, b = t[l[i]].ziel; if (['kcal', 'p', 'c', 'f'].some(function (k) { return Math.abs(a[k] - b[k]) > 1; })) return { d: l[i], alt: a, neu: b }; } return null; };
+  L.goalChange = function () { var s = L.yazio(), t = s && s.tage || {}, l = Object.keys(t).filter(function (x) { return t[x].ziel && t[x].ziel.kcal > 0; }).sort(), i; for (i = l.length - 1; i > 0; i--) { var a = L.ziel(l[i - 1]), b = L.ziel(l[i]); if (['kcal', 'p', 'c', 'f'].some(function (k) { return Math.abs(a[k] - b[k]) > 1; })) return { d: l[i], alt: a, neu: b }; } return null; };
   L.recent = function () { var s = L.yazio() || {}; return (s.zuletzt || []).filter(function (i) { return s.produkte && s.produkte[i]; }).map(function (i) { var p = s.produkte[i]; return { pid: i, n: p.n, b: p.b, k: p.k, p: p.p, c: p.c, f: p.f, g: 100, u: '100 g' }; }); };
 
   /* ================= Down: direkt über dein Down-Konto (Supabase) ================= */
@@ -296,10 +298,10 @@
       else if (off && (d < 0 || !FE.guard(p))) add(7, '🎯', d < 0 ? 'Du isst unter Plan' : 'Du isst über Plan', 'Die letzten Tage im Schnitt ' + HD.nf(Math.abs(d)) + ' kcal ' + (d < 0 ? 'zu wenig' : 'zu viel') + '.', ['Analyse', 'tab:food']);
       else if (fr.state === 'gut') add(5, '🥗', 'Ernährung auf Kurs', 'Im Schnitt ' + HD.nf(fr.k) + ' kcal und ' + fr.p + ' g Protein. Weiter so.', ['Analyse', 'tab:food']);
     } else add(5, '🍽️', 'Mir fehlen Ernährungsdaten', fr.text);
-    var gc = p.src === 'yazio' && L.goalChange(); if (gc && HD.diff(gc.d, td) <= 1) add(6, '🔄', 'Neues Ziel aus Yazio übernommen', HD.nf(gc.neu.kcal) + ' kcal, ' + gc.neu.p + ' g Protein, ' + gc.neu.c + ' g Kohlenhydrate, ' + gc.neu.f + ' g Fett (vorher ' + HD.nf(gc.alt.kcal) + ' kcal und ' + gc.alt.p + ' g Protein).', ['Ansehen', 'tab:food']);
+    var gc = p.src === 'yazio' && L.goalChange(); if (gc && HD.diff(gc.d, td) <= 1) add(6, '🔄', 'Dein Tagesziel ist neu', HD.nf(gc.neu.kcal) + ' kcal, ' + gc.neu.p + ' g Protein, ' + gc.neu.c + ' g Kohlenhydrate, ' + gc.neu.f + ' g Fett (vorher ' + HD.nf(gc.alt.kcal) + ' kcal und ' + gc.alt.p + ' g Protein).', ['Ansehen', 'tab:food']);
     if (t.zuTief) add(9, '🛟', 'Dein Ziel in Yazio ist zu niedrig', 'Mit ' + HD.nf(t.zuTief) + ' kcal rechne ich nicht, das ist zu wenig für dich. Ich nehme ' + HD.nf(t.kcal) + ' kcal.', ['Ansehen', 'gnew']);
     if (c.verdict === undefined || c.weekly === null) add(4, '⚖️', 'Wiege dich öfter', 'Drei- bis viermal pro Woche morgens reicht, dann erkenne ich deinen Trend.', ['Wiegen', 'weigh']);
-    if (hr >= 15 && now.any && t.p - now.p > 25) add(6, '🥛', 'Heute noch ' + (t.p - now.p) + ' g Protein', 'Dazu bleiben dir ' + HD.nf(Math.max(0, t.kcal - now.kcal)) + ' kcal.');
+    if (hr >= 15 && now.any && t.p - now.p > 25) add(6, '🥛', 'Heute noch ' + (t.p - now.p) + ' g Protein', 'Dazu bleiben dir ' + HD.nf(Math.max(0, FE.dayGoal(td).kcal - now.kcal)) + ' kcal.');
     var lw = FE.weekDone(HD.addDays(td, -7)); if (pl.created <= HD.addDays(HD.monday(td), -7) && lw < pl.days.length) add(lw < pl.days.length - 1 ? 8 : 5, '📅', lw + ' von ' + pl.days.length + ' Einheiten letzte Woche', lw < pl.days.length - 1 ? 'Wenn das öfter passiert, ist ein Plan mit weniger Tagen besser als ausgefallene Einheiten.' : 'Fast komplett. Eine nachgeholte Einheit zählt genauso.');
     var st = Object.keys(FD.EX).filter(FE.stalled); if (st.length) add(8, '🧱', FD.EX[st[0]].name + ' stockt', 'Seit drei Einheiten kein Fortschritt' + (st.length > 1 ? ', dazu ' + (st.length - 1) + ' weitere Übungen' : '') + '. Prüfe Schlaf, Essen und Pausen. Sonst tausche die Übung.', ['Ansehen', 'exd:' + st[0]]);
     var s = FE.strength(42); if (s !== null && s >= 2) add(3, '💪', 'Deine Kraft steigt', 'Plus ' + HD.nf(s, 1) + ' % in sechs Wochen. Mach so weiter.');
