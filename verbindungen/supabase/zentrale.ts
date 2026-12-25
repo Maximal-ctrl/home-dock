@@ -73,7 +73,7 @@ const mal = (o, x) => { const r = {}; for (const k in NW) if (o[k] != null) r[k]
 async function yTag(d, genau) {
   const [q, e] = await Promise.all([yz('GET', '/user/widgets/daily-summary?date=' + d), genau ? yz('GET', '/user/consumed-items?date=' + d) : null]);
   const t = { wasser: Math.round(q?.water_intake || 0), schritte: Math.round(q?.steps || 0), sport: Math.round(q?.activity_energy || 0) };
-  const z = q?.goals || {}; t.ziel = { kcal: Math.round(z['energy.energy'] || 0), p: Math.round(z['nutrient.protein'] || 0), c: Math.round(z['nutrient.carb'] || 0), f: Math.round(z['nutrient.fat'] || 0), wasser: Math.round(z.water || 0) };
+  const z = q?.goals || {}; t.ziel = { kcal: Math.round(z['energy.energy'] || 0), p: Math.round(z['nutrient.protein'] || 0), c: Math.round(z['nutrient.carb'] || 0), f: Math.round(z['nutrient.fat'] || 0), wasser: Math.round(z.water || 0), plus: q?.consume_activity_energy === false ? 0 : t.sport };   // kcal enthält die angerechnete Bewegung (plus)
   if (!e) return [t, []];
   const ids = (e.products || []).map((x) => x.product_id), m = (x) => Math.max(0, ZEITEN.indexOf(x.daytime));
   t.essen = [
