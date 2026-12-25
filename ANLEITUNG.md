@@ -193,7 +193,7 @@ Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in d
 
 **Streak:** Tippe jeden Abend zwischen 17 und 4 Uhr einmal auf die Flamme (Startseite, Fitness oder Coach). Ein ausgelassener Abend setzt sie zurück. Die Yazio-Streak daneben zählt die Tage in Folge mit Einträgen in Yazio.
 
-**Kalorien und Nährwerte:** Es gilt immer das Tagesziel aus Yazio. Änderst du es dort, rechnet der Coach nach dem nächsten Abgleich damit (bei offenem Coach etwa alle zwei Minuten). Umgekehrt trägt der Coach ein neues Ziel in Yazio ein: unter Ernährung mit „Neu berechnen“, „± 100“ oder „Ändern“, im Wochen-Check-in oder im Chat („Setz mein Ziel auf 2.500 kcal“). Er schreibt nie ohne dein Antippen. Unter Ernährung steht auch die Analyse der letzten sieben Tage; halb eingetragene Tage zählen nicht mit.
+**Kalorien und Nährwerte:** Es gilt immer das Tagesziel aus Yazio. Änderst du es dort, rechnet der Coach nach dem nächsten Abgleich damit (bei offenem Coach etwa alle zwei Minuten). Umgekehrt trägt der Coach ein neues Ziel in Yazio ein: unter Ernährung mit „Neu berechnen“, „± 100“ oder „Ändern“, im Wochen-Check-in oder im Chat („Setz mein Ziel auf 2.500 kcal“). Er schreibt nie ohne dein Antippen. Verbrannte Kalorien, die Yazio auf das Tagesziel aufschlägt, zeigt die Zentrale getrennt an. Unter Ernährung steht auch die Analyse der letzten sieben Tage; halb eingetragene Tage zählen nicht mit.
 
 **Plan in Down:** Der Plan des Coachs liegt automatisch in Down unter Training. Nach jeder Einheit passt er dort die Zielgewichte an. Deine eigenen Pläne in Down bleiben unberührt; Änderungen am Coach-Plan machst du im Coach, sonst werden sie beim nächsten Anpassen überschrieben.
 
