@@ -47,7 +47,7 @@ Solange die Zentrale offen ist, prüft sie alle 10 Sekunden, ob es Neues gibt:
 - **Nach Down:** abgehakte Habits, Tagebuch (Stimmung und Text), Gewicht und auf Knopfdruck der Trainingsplan mit Zielgewichten.
 - Fotos aus dem Tagebuch bleiben in Down. Habits, die Down selbst abhakt, kannst du hier nicht abhaken.
 
-Die Gegenrichtung hängt an Down: Es holt Änderungen beim Öffnen sofort, bleibt es offen, aber nur alle 5 Minuten. Mit der kleinen Änderung `verbindungen/down/down-schneller.patch` sind es etwa 10 Sekunden.
+Auch Down holt Änderungen beim Öffnen sofort und danach etwa alle 10 Sekunden, solange es offen ist (eingebaut am 25.12.2026, die Änderung steht in `verbindungen/down/down-schneller.patch`).
 
 ### 4b. Server-Funktion für Yazio und Apple-Kalender
 
@@ -55,7 +55,7 @@ Yazio und Apple erlauben keinen direkten Zugriff aus einer Webseite. Deshalb lä
 
 **Vorher wissen:** Yazio gibt diese Schnittstelle nicht für eigene Programme frei. Sie kann jederzeit ausfallen, und eine Sperre des Kontos ist nicht auszuschließen. Nimm ein Passwort, das du nirgends sonst verwendest. Meldest du dich in Yazio nur über Apple oder Google an, brauchst du dort zuerst ein eigenes Passwort.
 
-1. **App-spezifisches Passwort für Apple:** auf account.apple.com anmelden → „Anmeldung und Sicherheit“ → „App-spezifische Passwörter“ → eins anlegen, z. B. „Zentrale“. Dein normales Apple-Passwort funktioniert hier nicht und gehört auch nicht hierher.
+1. **App-spezifisches Passwort für Apple:** auf account.apple.com anmelden → „Anmeldung und Sicherheit“ → „Anwendungsspezifische Passwörter“ (manchmal „App-spezifische Passwörter“) → eins erstellen, z. B. „Zentrale“. Apple erzeugt es selbst, es sieht so aus: `xxxx-xxxx-xxxx-xxxx`. Fehlt der Punkt, ist die Zwei-Faktor-Authentifizierung aus. Dein normales Apple-Passwort funktioniert hier nicht und gehört auch nicht hierher.
 2. **Secrets:** supabase.com → dein Down-Projekt → Edge Functions → **Secrets**. Lege an:
 
    | Name | Wert |
@@ -70,6 +70,8 @@ Yazio und Apple erlauben keinen direkten Zugriff aus einer Webseite. Deshalb lä
 4. **Prüfen:** Zentrale → Apps → Einstellungen → Yazio und Kalender → **Verbindung prüfen**. Bei beiden sollte „Live“ stehen.
 
 Steht dort „Nicht angemeldet“, obwohl Down verbunden ist: In den Einstellungen der Funktion die JWT-Prüfung („Verify JWT“) ausschalten. Die Funktion prüft dein Konto selbst.
+
+Meldest du dich bei Yazio über Apple oder Google an, brauchst du dort zuerst ein eigenes Passwort („Passwort vergessen“ mit der E-Mail aus deinem Yazio-Profil).
 
 Abschalten: die Funktion und die Secrets löschen, das app-spezifische Passwort bei Apple widerrufen. Änderst du dein Apple-Passwort, verfällt das app-spezifische, und du brauchst ein neues.
 
