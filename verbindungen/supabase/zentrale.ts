@@ -99,15 +99,20 @@ async function yazio(b) {
 /* ================= Apple-Kalender (CalDAV) ================= */
 const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:s="http://calendarserver.org/ns/" xmlns:a="http://apple.com/ns/ical/"';
 let kHeim = null, kListe = null;
+// App-spezifisches Passwort: 16 Buchstaben. Leerzeichen, fehlende oder falsche Striche vom Kopieren werden ausgeglichen.
+const aRoh = () => env('APPLE_APP_PASSWORT').replace(/[\s\-\u00ad\u200b-\u200d\u2010-\u2015\u2212\ufeff]/g, '').toLowerCase();
+const aForm = () => /^[a-z]{16}$/.test(aRoh());
+const aPass = () => aForm() ? aRoh().match(/.{4}/g).join('-') : env('APPLE_APP_PASSWORT');
+const b64 = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t)));
 const uml = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'", '&amp;': '&' };
 const klar = (s) => /^\s*<!\[CDATA\[/.test(s) ? s.replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '') : s.replace(/&#(x?)([0-9a-f]+);/gi, (_, x, n) => String.fromCodePoint(parseInt(n, x ? 16 : 10))).replace(/&(lt|gt|quot|apos|amp);/g, (m) => uml[m]);
 const alle = (x, n) => [...x.matchAll(new RegExp(`<(?:[\\w-]+:)?${n}(?:\\s[^>]*?)?(?:/>|>([\\s\\S]*?)</(?:[\\w-]+:)?${n}>)`, 'g'))].map((m) => m[1] || '');
 const eins = (x, n) => alle(x, n)[0];
 async function dav(art, url, o = {}) {
   const u = new URL(url); if (u.protocol !== 'https:' || !/(^|\.)icloud\.com$/.test(u.hostname)) throw new Fehler('Unerwartete Kalender-Adresse');
-  let r; try { r = await fetch(u, { method: art, redirect: 'manual', headers: { Authorization: 'Basic ' + btoa(env('APPLE_ID') + ':' + env('APPLE_APP_PASSWORT')), 'Content-Type': o.ics ? 'text/calendar; charset=utf-8' : 'application/xml; charset=utf-8', ...(o.tiefe != null ? { Depth: String(o.tiefe) } : {}), ...(o.kopf || {}) }, body: o.xml ? '<?xml version="1.0" encoding="utf-8"?>' + o.xml : o.ics }); } catch { throw new Fehler('Apple-Kalender nicht erreichbar'); }
+  let r; try { r = await fetch(u, { method: art, redirect: 'manual', headers: { Authorization: 'Basic ' + b64(env('APPLE_ID') + ':' + aPass()), 'Content-Type': o.ics ? 'text/calendar; charset=utf-8' : 'application/xml; charset=utf-8', ...(o.tiefe != null ? { Depth: String(o.tiefe) } : {}), ...(o.kopf || {}) }, body: o.xml ? '<?xml version="1.0" encoding="utf-8"?>' + o.xml : o.ics }); } catch { throw new Fehler('Apple-Kalender nicht erreichbar'); }
   if ([301, 302, 307, 308].includes(r.status) && !o.zweit) { const z = r.headers.get('location'); await r.text(); return dav(art, new URL(z, u).href, { ...o, zweit: 1 }); }
-  const text = await r.text(); if (r.status === 401) { kHeim = null; throw new Fehler('Apple-Anmeldung abgelehnt. Du brauchst ein app-spezifisches Passwort.', 'apple-login'); }
+  const text = await r.text(); if (r.status === 401) { kHeim = null; throw new Fehler(aForm() ? 'Apple lehnt APPLE_ID oder das app-spezifische Passwort ab.' : 'APPLE_APP_PASSWORT ist kein app-spezifisches Passwort (16 Buchstaben: xxxx-xxxx-xxxx-xxxx).', 'apple-login'); }
   return { status: r.status, ok: r.ok, text, etag: r.headers.get('etag'), url: u.href };
 }
 async function kalender() {
