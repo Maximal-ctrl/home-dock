@@ -21,7 +21,7 @@
     if (!W) W = HD.local('wx') || null; if (busy || (!force && fresh() && Date.now() - W.at < 5 * 6e4)) return; busy = true;
     try {
       var r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat.toFixed(2) + '&longitude=' + c.lon.toFixed(2) + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,pressure_msl,visibility,wind_speed_10m,uv_index,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,sunrise,sunset,sunshine_duration,uv_index_max,wind_speed_10m_max,wind_gusts_10m_max&timezone=auto&forecast_days=10');
-      if (!r.ok) throw new Error('Fehler ' + r.status); W = await r.json(); W.at = Date.now(); HD.local('wx', W); err = '';
+      if (!r.ok) throw new Error('Fehler ' + r.status); W = await r.json(); W.at = Date.now(); ruhig(W.hourly); HD.local('wx', W); err = '';
       if (U().cur() === 'wx') A.wx(); else if (!U().cur()) U().draw();
     } catch (e) { err = 'Gerade keine Verbindung zum Wetterdienst'; }
     busy = false;
@@ -63,6 +63,8 @@
     if (wet) h += '<i class="ra a" style="' + mk('rain') + '"></i>' + (kind === 'niesel' ? '' : '<i class="ra b" style="' + mk('rain') + '"></i>'); if (kind === 'schnee') h += '<i class="sn a" style="' + mk('snow') + '"></i><i class="sn b" style="' + mk('snow') + '"></i>'; if (kind === 'gewitter') h += '<i class="fl"></i>';
     return '<div class="wfx k-' + kind + ' ' + (cls || '') + '" aria-hidden="true">' + h + '</div>';
   };
+  /* Regensymbol ohne Regenmenge und mit kleiner Wahrscheinlichkeit: als bedeckt zeigen, sonst widersprechen sich Bild und Text */
+  function ruhig(h) { h.weather_code.forEach(function (c, i) { if (((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) && !(h.precipitation[i] > 0) && h.precipitation_probability[i] < 30) h.weather_code[i] = 3; }); }
   /* Szene hinter der Startseite; liegt nie unter dem Glas, damit alte Geräte flüssig bleiben */
   T.fx = function (on) {
     var e = $('#fx'); if (!e) return; var k = on && HD.local('wxFx') !== 'aus' && fresh() ? T.kind(W.current.weather_code, W.current.is_day) : ''; if (/^(wolken|teils|sonne)$/.test(k)) k = '';
@@ -71,7 +73,9 @@
   };
 
   /* ================= Vorderseite ================= */
-  T.say = function () { var r = X.rainText && X.rainText(); if (r) return r; if (!fresh()) return ''; var i = idx(), t = ''; if (i < 0) return ''; for (var n = 1; n <= 12; n++) { var p = hv('precipitation_probability', i + n); if (p >= 60 && hv('precipitation', i + n) >= .1) { t = (T.kind(hv('weather_code', i + n), 1) === 'schnee' ? 'Schnee' : 'Regen') + ' ab etwa ' + W.hourly.time[i + n].slice(11, 13) + ' Uhr'; break; } } return t || (W.current.wind_gusts_10m >= 50 ? 'Böen bis ' + r0(W.current.wind_gusts_10m) + ' km/h' : 'Die nächsten 12 Stunden bleibt es trocken'); };
+  T.say = function () { var r = X.rainText && X.rainText(); if (r) return r; if (!fresh()) return ''; var i = idx(), t = ''; if (i < 0) return ''; for (var n = 1; n <= 12; n++) { var p = hv('precipitation_probability', i + n); if (p >= 60 && hv('precipitation', i + n) >= .1) { t = (T.kind(hv('weather_code', i + n), 1) === 'schnee' ? 'Schnee' : 'Regen') + ' ab etwa ' + W.hourly.time[i + n].slice(11, 13) + ' Uhr'; break; } } return t || (W.current.wind_gusts_10m >= 50 ? 'Böen bis ' + r0(W.current.wind_gusts_10m) + ' km/h' : moegl(i)); };
+  function nass() { var i = idx(), n; if (i < 0) return false; for (n = 0; n <= 10; n++) if (hv('precipitation_probability', i + n) >= 50) return true; return false; }
+  function moegl(i) { for (var n = 1; n <= 12; n++) { var p = hv('precipitation_probability', i + n); if (p >= 40) return 'Regen möglich ab ' + W.hourly.time[i + n].slice(11, 13) + ' Uhr'; } return 'Die nächsten 12 Stunden bleibt es trocken'; }
   T.front = function () {
     if (!HD.local('city')) return '<button class="wx" data-a="set:ort">' + ic('cloud', 28) + '<b></b><span>Ort für das Wetter festlegen</span></button>';
     if (!fresh()) return '<button class="wx" data-a="wx">' + ic('cloud', 28) + '<b>–</b><small>' + (busy ? 'Wetter lädt …' : 'Wetter nicht aktuell') + '</small></button>';
@@ -110,7 +114,7 @@
     return '<div class="wts">' + h + sunArc() + '</div>';
   }
   function tips() {
-    var d = W.daily, t = [], c = W.current; if (d.precipitation_probability_max[0] >= 50) t.push('☂️ Schirm mitnehmen'); if (c.apparent_temperature <= 0) t.push('🧤 Dick anziehen, gefühlt ' + r0(c.apparent_temperature) + '°'); if (d.uv_index_max[0] >= 3) t.push('🧴 Sonnencreme'); if (d.temperature_2m_min[1] <= 0) t.push('🧊 Morgen früh Glätte möglich'); if (d.wind_gusts_10m_max[0] >= 60) t.push('💨 Böen bis ' + r0(d.wind_gusts_10m_max[0]) + ' km/h'); if (d.temperature_2m_max[0] >= 28) t.push('💧 Viel trinken');
+    var d = W.daily, t = [], c = W.current; if (nass()) t.push('☂️ Schirm mitnehmen'); if (c.apparent_temperature <= 0) t.push('🧤 Dick anziehen, gefühlt ' + r0(c.apparent_temperature) + '°'); if (d.uv_index_max[0] >= 3) t.push('🧴 Sonnencreme'); if (d.temperature_2m_min[1] <= 0) t.push('🧊 Morgen früh Glätte möglich'); if (d.wind_gusts_10m_max[0] >= 60) t.push('💨 Böen bis ' + r0(d.wind_gusts_10m_max[0]) + ' km/h'); if (d.temperature_2m_max[0] >= 28) t.push('💧 Viel trinken');
     return t.length ? '<div class="wtip">' + t.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '';
   }
   function soon() {

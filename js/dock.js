@@ -143,15 +143,36 @@
   var AUTO = { '': 'Ich hake selbst ab', workout: 'Training absolviert', protein: 'Proteinziel erreicht', steps: 'Schrittziel erreicht', kcal: 'Kalorienziel getroffen', weigh: 'Gewicht eingetragen', water: 'Wasserziel erreicht', fast: 'Fastenziel erreicht' };
 
   var last = '', lastNav = '', dq = 0;
+  var lastTab = '';
+  /* nur ersetzen, was sich geändert hat: Bilder, Glasflächen und Animationen bleiben stehen */
+  function patch(h) {
+    var t = document.createElement('template'); t.innerHTML = h; var a = [].slice.call(page.childNodes), b = [].slice.call(t.content.childNodes);
+    if (a.length !== b.length) { page.innerHTML = h; return; }
+    a.forEach(function (x, i) { morph(x, b[i]); });
+  }
+  function morph(a, b) {
+    if (a.isEqualNode(b)) return;
+    if (a.nodeType === 3 && b.nodeType === 3) { a.nodeValue = b.nodeValue; return; }
+    if (a.nodeType !== 1 || a.tagName !== b.tagName || a.namespaceURI !== 'http://www.w3.org/1999/xhtml' || /^(SELECT|TEXTAREA|INPUT|VIDEO|IFRAME)$/.test(a.tagName) || a.childNodes.length !== b.childNodes.length) { a.parentNode.replaceChild(document.importNode(b, true), a); return; }
+    var i, n = a.attributes, m = b.attributes; for (i = n.length - 1; i >= 0; i--) if (!b.hasAttribute(n[i].name)) a.removeAttribute(n[i].name);
+    for (i = 0; i < m.length; i++) if (a.getAttribute(m[i].name) !== m[i].value) a.setAttribute(m[i].name, m[i].value);
+    var x = [].slice.call(a.childNodes), y = [].slice.call(b.childNodes); x.forEach(function (c, k) { morph(c, y[k]); });
+  }
+  /* Ruckelt das Gerät mehrmals beim Wechseln, wird das Glas einmalig vereinfacht */
+  var fps = [];
+  function mess() {
+    if (HD.local('glass') !== undefined || HD.local('glassAuto') || document.hidden || !window.requestAnimationFrame) return; var n = 0, t0 = 0;
+    requestAnimationFrame(function f(t) { if (!t0) t0 = t; n++; if (t - t0 < 700) return requestAnimationFrame(f); if (document.hidden) return; fps.push((n - 1) * 1000 / (t - t0)); if (fps.length < 6) return; HD.local('glassAuto', 1); if (fps.sort(function (a, b) { return a - b; })[3] < 22) { HD.local('glass', 'lite'); HD.heim.stil(); HD.toast('Glaseffekt vereinfacht, damit es flüssig läuft'); } });
+  }
   /* nur neu aufbauen, wenn sich wirklich etwas geändert hat */
   function draw() {
-    dq = 0; var h = P[tab](), n; if (h !== last || !page.firstChild) { var y = page.scrollTop; page.innerHTML = last = h; page.scrollTop = y; }
+    dq = 0; var h = P[tab](), n; if (h !== last || !page.firstChild) { var y = page.scrollTop; if (lastTab === tab && page.firstChild) patch(h); else page.innerHTML = h; last = h; lastTab = tab; page.scrollTop = y; }
     HD.wetter.fx(tab === 'home');
     n = HD.heim.tabs(TABS).map(function (t) { return '<button data-a="tab:' + t[0] + '"' + (t[0] === tab ? ' class="on" aria-current="page"' : '') + ' aria-label="' + t[2] + '">' + ic(t[1], 23) + '<span>' + t[2] + '</span></button>'; }).join(''); if (n !== lastNav) $('#nav').innerHTML = lastNav = n;
   }
   /* mehrere Änderungen kurz hintereinander: ein Aufbau */
   function soon() { if (!dq) dq = 1, setTimeout(function () { if (dq) draw(); }, 30); }
-  function go(t) { tab = t; if (t !== 'home') HD.heim.edit = false; HD.link.fast = t === 'fit' || t === 'home'; if (HD.link.fast) HD.link.soonYazio(); edit = false; page.style.animation = 'none'; void page.offsetWidth; page.style.animation = ''; page.scrollTop = 0; draw(); }
+  function go(t) { tab = t; if (t !== 'home') HD.heim.edit = false; HD.link.fast = t === 'fit' || t === 'home'; if (HD.link.fast) HD.link.soonYazio(); edit = false; page.style.animation = 'none'; void page.offsetWidth; page.style.animation = ''; page.scrollTop = 0; draw(); mess(); }
 
   /* ---------- Blatt ---------- */
   function open(title, html, id) { cur = id || title; sheet.innerHTML = '<div class="sh" role="dialog" aria-label="' + esc(title) + '"><div class="ttl"><span>' + esc(title) + '</span><button data-a="close" aria-label="Schließen">' + ic('x', 24) + '</button></div>' + html + '</div>'; sheet.hidden = false; }
