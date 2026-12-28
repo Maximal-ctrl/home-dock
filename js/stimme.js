@@ -29,6 +29,7 @@
     if (!r.d && m) { var tg = +(m[1] || m[3]), mo = m[2] ? MO.indexOf(m[2]) + 1 : +m[4], y = +d.slice(0, 4); if (tg > 0 && tg < 32 && mo > 0 && mo < 13) { r.d = y + '-' + HD.z(mo) + '-' + HD.z(tg); if (r.d < d) r.d = (y + 1) + r.d.slice(4); cut(m[0]); } }
     if ((m = /(?:um |ab |auf )?halb (\d{1,2})( uhr)?/.exec(r.t))) { r.z = HD.z((+m[1] + 23) % 24) + ':30'; cut(m[0]); } else if ((m = /(?:um |ab |auf )?(viertel vor|viertel nach) (\d{1,2})( uhr)?/.exec(r.t))) { r.z = m[1] === 'viertel nach' ? HD.z(+m[2] % 24) + ':15' : HD.z((+m[2] + 23) % 24) + ':45'; cut(m[0]); }
     else if ((m = /(?:um |ab |auf )?(\d{1,2})(?::(\d\d)( uhr)?| uhr ?(\d{1,2})?)/.exec(r.t)) && +m[1] < 24) { r.z = HD.z(+m[1]) + ':' + HD.z(Math.min(59, +(m[2] || m[4] || 0))); cut(m[0]); }
+    if (r.z) cut(/(^| )(früh|morgens|nachts)(?= |$)/);
     if (r.z && +r.z.slice(0, 2) < 12 && /abend|nachmittag/.test(t)) r.z = HD.z(+r.z.slice(0, 2) + 12) + r.z.slice(2); return r;
   }
   var roh = '';

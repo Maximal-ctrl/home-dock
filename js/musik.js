@@ -32,11 +32,19 @@
   function fail(t) { rn = null; rEnd = 0; HD.toast(t); refresh(1); }
   function rstop() { if (au) { au.pause(); au.removeAttribute('src'); au.load(); } rn = null; rEnd = 0; refresh(1); }
   /* Kurzer Aussetzer im WLAN: bis zu vier neue Versuche */
+  var frei = 0;
+  function free() {
+    if (frei || rn || !(HD.local('alarms') || []).some(function (a) { return a.on && a.rd; })) return;
+    mk(); var n = 800, b = 'RIFF' + String.fromCharCode(36 + n & 255, 36 + n >> 8, 0, 0) + 'WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data' + String.fromCharCode(n & 255, n >> 8, 0, 0) + new Array(n + 1).join('\x80');
+    au.src = 'data:audio/wav;base64,' + btoa(b); var p = au.play(); if (p && p.then) p.then(function () { frei = 1; }).catch(function () { }); else frei = 1;
+  }
+  document.addEventListener('click', free, true);
+  function mk() { if (au) return; au = new Audio(); au.addEventListener('error', function () { if (rn) again(); }); au.addEventListener('ended', function () { if (rn) again(); }); au.addEventListener('playing', function () { retry = 0; if (rn && !rn.ok) { rn.ok = 1; refresh(1); } }); }
   function again() { var my = rn; if (retry++ >= 4) return fail(my.n + ' ist gerade nicht erreichbar'); my.ok = 0; refresh(1); setTimeout(function () { if (rn !== my) return; au.src = my.url; var p = au.play(); if (p && p.catch) p.catch(function () { }); }, 1200 * retry); }
   function rplay(s) {
     if (rn && rn.url === s.url) return rstop();
     U().stopSnd(); if (sp.now && sp.now.on) A.spc('pause');
-    if (!au) { au = new Audio(); au.addEventListener('error', function () { if (rn) again(); }); au.addEventListener('ended', function () { if (rn) again(); }); au.addEventListener('playing', function () { retry = 0; if (rn && !rn.ok) { rn.ok = 1; refresh(1); } }); }
+    mk();
     retry = 0; var my = rn = { n: s.n, url: s.url, f: s.f, rd: s.rd, c: s.c, t: '' }; HD.local('rl', { n: s.n, url: s.url, f: s.f, rd: s.rd, c: s.c }); HD.local('rh', [{ n: s.n, url: s.url, f: s.f, c: s.c }].concat((HD.local('rh') || []).filter(function (x) { return x.url !== s.url; })).slice(0, 8)); HD.local('mq', 'radio'); au.src = s.url; var p = au.play();
     if (p && p.catch) p.catch(function (e) { if (rn !== my || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { rn = null; HD.toast('Tippe einmal auf Abspielen, dann darf der Ton an'); refresh(1); } else if (!au.error) again(); });
     tAt = 0; title(); refresh(1);
