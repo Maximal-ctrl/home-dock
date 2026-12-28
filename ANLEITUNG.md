@@ -162,11 +162,13 @@ Ohne angelegte Haltestelle fragt die Zentrale dort nichts ab.
 
 Lange auf die Uhr drücken oder Apps → Aussehen. Du kannst Elemente hinzufügen, entfernen und verschieben, die Uhr, Farben, Glas und Hintergrundbilder ändern und die Leiste unten sortieren. „Dieses Design sichern“ bringt alles auf deine anderen Geräte. Eigene Fotos gehen auch.
 
+**Geburtstage** gibt es als eigenes Element. Trag sie als jährlichen Termin mit dem Geburtsdatum ein, dann steht auch das Alter dabei. Der **Wochenrückblick** erscheint Sonntagabend und am Montag.
+
 ### Sprachassistent
 
 Apps → Assistent. Einschalten, Rufnamen wählen (voreingestellt ist „Jarvis“) und ausprobieren. Beispiele: „Öffne Radio und spiele den Sender 1Live“, „Timer auf zehn Minuten für Nudeln“, „Setze Milch auf die Einkaufsliste“, „Wie wird das Wetter morgen?“, „Was steht morgen an?“, „Guten Morgen“, „Licht Küche aus“.
 
-„Gute Nacht“ schaltet Musik aus, nennt den ersten Termin und den Wecker und wechselt in den Bilderrahmen. Unter „Eigene Befehle“ legst du Sätze an, die mehrere Schritte starten, zum Beispiel „Trainingszeit“ für „Spiele 1LIVE und dann Timer auf 60 Minuten“.
+„Gute Nacht“ schaltet Musik aus, nennt den ersten Termin und den Wecker und wechselt in den Bilderrahmen. Unter „Eigene Befehle“ legst du Sätze an, die mehrere Schritte starten, zum Beispiel „Trainingszeit“ für „Spiele 1LIVE und dann Timer auf 60 Minuten“. Der Assistent rechnet auch („Was ist 20 Prozent von 80?“) und zählt Tage („Wie viele Tage bis Weihnachten?“).
 
 - **iPad oder iPhone ab iOS 14.5, in Safari geöffnet:** Die Zentrale kann selbst zuhören, auf Wunsch dauernd auf den Rufnamen, solange sie offen ist. Die Sprache wandelt dabei Apple in Text um. Als App auf dem Home-Bildschirm lässt iOS das Zuhören oft nicht zu.
 - **iPhone 6 Plus (iOS 12):** Apple erlaubt Webseiten dort kein Zuhören. Tippe auf den Mikrofon-Knopf und dann auf das Mikrofon der Tastatur.
