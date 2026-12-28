@@ -38,7 +38,7 @@
   }
   HA.watch = function () {
     if (HA.status !== 'on') return;
-    var ids = HD.all('tiles').map(function (t) { return t.eid; }).sort(), key = ids.join();
+    var ids = HD.all('tiles').map(function (t) { return t.eid; }).concat(HD.solar ? HD.solar.ids() : []).sort(), key = ids.join();
     if (sub && sub.key === key) return;
     if (sub && sub.id) send({ type: 'unsubscribe_events', subscription: sub.id }).catch(function () { });
     sub = { key: key }; if (!ids.length) return;

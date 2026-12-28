@@ -2,40 +2,12 @@
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); }, esc = HD.esc, ic = HD.icon, nf = HD.nf;
-  var page = $('#page'), sheet = $('#sheet'), tab = 'home', cur = null, edit = false, W = null, sub = '';
-  var TABS = [['home', 'home', 'Start'], ['fit', 'dumbbell', 'Fitness'], ['habits', 'check', 'Habits'], ['plan', 'cal', 'Kalender'], ['smart', 'lamp', 'Zuhause'], ['apps', 'grid', 'Apps']];
+  var page = $('#page'), sheet = $('#sheet'), tab = 'home', cur = null, edit = false, sub = '';
+  var TABS = [['home', 'home', 'Start'], ['musik', 'note2', 'Musik'], ['news', 'news', 'News'], ['fit', 'dumbbell', 'Fitness'], ['habits', 'check', 'Habits'], ['plan', 'cal', 'Kalender'], ['smart', 'lamp', 'Zuhause'], ['apps', 'grid', 'Apps']];
 
   var bg = HD.bg.draw;
 
-  /* ---------- Wetter (Open-Meteo, ohne Konto) ---------- */
-  function code(c, day) {
-    if (c === 0) return [day ? 'sun' : 'moon', 'Klar']; if (c <= 2) return ['partly', 'Leicht bewölkt']; if (c === 3) return ['cloud', 'Bedeckt'];
-    if (c <= 48) return ['fog', 'Nebel']; if (c <= 57) return ['rain', 'Nieselregen']; if (c <= 67) return ['rain', 'Regen']; if (c <= 77) return ['snow', 'Schnee'];
-    if (c <= 82) return ['rain', 'Schauer']; if (c <= 86) return ['snow', 'Schneeschauer']; return ['storm', 'Gewitter'];
-  }
-  async function weather() {
-    var c = HD.local('city'); if (!c) { W = null; return; }
-    W = HD.local('wx') || null;
-    try {
-      var r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + c.lat.toFixed(2) + '&longitude=' + c.lon.toFixed(2) + '&current=temperature_2m,apparent_temperature,weather_code,is_day&hourly=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,uv_index_max&timezone=auto&forecast_days=6');
-      if (!r.ok) return; W = await r.json(); W.at = Date.now(); HD.local('wx', W); if (tab === 'home') draw();
-    } catch (e) { /* offline: letzte Werte bleiben stehen */ }
-  }
-  function wxHtml() {
-    if (!HD.local('city')) return '<button class="wx" data-a="set:ort">' + ic('cloud', 28) + '<b></b><span>Ort für das Wetter festlegen</span></button>';
-    if (!W || !W.current || Date.now() - W.at > 6 * 36e5) return '<div class="wx">' + ic('cloud', 28) + '<b>–</b><small>Wetter nicht aktuell</small></div>';
-    var k = code(W.current.weather_code, W.current.is_day), now = HD.day() + 'T' + HD.z(new Date().getHours()) + ':00', i = W.hourly.time.indexOf(now), h = '';
-    for (var n = 2; n <= 8 && i > -1; n += 2) if (W.hourly.time[i + n]) h += '<div>' + W.hourly.time[i + n].slice(11, 13) + ' Uhr' + ic(code(W.hourly.weather_code[i + n], W.hourly.is_day[i + n])[0], 20) + Math.round(W.hourly.temperature_2m[i + n]) + '°</div>';
-    return '<button class="wx" data-a="wx">' + ic(k[0], 34) + '<b>' + Math.round(W.current.temperature_2m) + '°</b><span>' + k[1] + '<small>' + Math.round(W.daily.temperature_2m_min[0]) + '° bis ' + Math.round(W.daily.temperature_2m_max[0]) + '° · ' + esc(HD.local('city').name) + '</small></span></button><div class="hours">' + h + '</div>';
-  }
-
-  function wxTips() {
-    var d = W.daily, t = []; if (!d.sunrise) return '';
-    if (d.precipitation_probability_max[0] >= 50) t.push('Nimm heute einen Schirm mit.');
-    if (d.uv_index_max[0] >= 3) t.push('UV-Index bis ' + nf(d.uv_index_max[0]) + ': Sonnencreme nicht vergessen.');
-    if (d.temperature_2m_min[1] <= 0) t.push('Morgen früh kann es glatt sein, Autoscheiben frieren zu.');
-    return '<p>Sonne von ' + d.sunrise[0].slice(11, 16) + ' bis ' + d.sunset[0].slice(11, 16) + ' Uhr. ' + t.join(' ') + '</p>';
-  }
+  var weather = HD.wetter.load, code = HD.wetter.code;
 
   /* ---------- Bausteine ---------- */
   function ring(v, g, col, size, inner) { return HD.ring(g ? v / g : 0, size || 62, 6, col, 'rgba(255,255,255,.2)', inner); }
@@ -64,21 +36,14 @@
 
   /* ---------- Seiten ---------- */
   var P = {
-    home: function () {
-      var d = HD.day(), hs = HD.habits().filter(function (h) { return !h.quit && HD.habitDue(h, d); }), p = FE.prof(), now = tod();
-      hs.sort(function (a, b) { return HD.habitDone(a, d) - HD.habitDone(b, d) || (b.tod === now) - (a.tod === now); });
-      return '<div class="home"><div class="l' + (HD.plus.timers().length ? ' tmon' : '') + (HD.musik.cur() ? ' muon' : '') + '"><div class="clock" id="clk" data-a="frame">' + clock() + '</div><button class="dateline" data-a="tag" aria-label="Tagesüberblick öffnen">' + dateline() + ic('right', 18) + '</button>' + HD.plus.line() + wxHtml() + HD.musik.bar() + HD.plus.timers().slice(0, 1).map(function (t) { return '<button class="wx" data-a="timer">' + ic('timer', 26) + HD.plus.left(t) + '<span>' + esc(t.n) + '</span></button>'; }).join('') + '</div><div class="r">' + HD.fire.card('glass card') +
-        '<section class="glass card">' + (p && FE.plan() ? rings() + woLine() : setupFit()) + '</section>' +
-        '<section class="glass card hb">' + (hs.length ? '<div class="hq">' + hs.slice(0, 5).map(function (h) { return '<button data-a="h:' + h.id + '" aria-label="' + esc(h.name) + '">' + ring(HD.habitVal(h, d), HD.habitGoal(h), '#b9f3cf', 50, hInner(h, d)) + '<span class="nm">' + esc(h.name) + '</span></button>'; }).join('') + '</div>' :
-          '<button class="row" style="width:100%" data-a="tab:habits"><span class="sp"><b>' + (HD.habits().length ? 'Heute steht kein Habit an' : 'Ersten Habit anlegen') + '</b></span>' + ic('right', 20) + '</button>') + '</section></div></div>';
-    },
+    home: function () { return HD.heim.html(); }, musik: function () { return HD.musik.page(); }, news: function () { return HD.news.page(); },
     fit: function () {
       var links = (HD.link.yazio() ? ext(HD.link.YAZIO, 'pill gh', ic('fork', 18) + 'Yazio') : '<button class="pill gh" data-a="yazio">' + ic('fork', 18) + 'Yazio</button>') + ext(HD.link.DOWNAPP, 'pill gh', ic('dumbbell', 18) + 'Down') + '<a class="pill" href="fit/index.html">Coach</a>';
       if (!FE.prof() || !FE.plan()) return '<div class="head"><h1>Fitness</h1>' + links + '</div><div class="cols"><div>' + HD.fire.card('glass card') + '<section class="glass card">' + setupFit() + '</section></div><div><section class="glass card">' + rings() + '</section>' + yzCard(FE.intake(HD.day()), goalOf()) + '</div></div>';
       var d = HD.day(), mo = HD.monday(d), pl = FE.plan(), i = FE.info(), day = i.day || (i.next && i.next.day), wk = '', t = FE.trend(), t7 = FE.trendAt(HD.addDays(d, -7)), it = FE.intake(d), tg = goalOf();
       for (var n = 0; n < 7; n++) { var x = HD.addDays(mo, n), dn = FE.onDay(x).length; wk += '<div>' + HD.WD[n] + '<i class="' + (dn ? 'd' : pl.days.some(function (q) { return q.wd === n; }) ? 'p' : '') + '">' + (dn ? ic('check', 17) : +x.slice(8)) + '</i></div>'; }
       return '<div class="head"><h1>Fitness</h1>' + links + '</div><div class="cols"><div>' + HD.fire.card('glass card') +
-        '<section class="glass card">' + rings() + woLine() + '</section>' + coachLine() + drinkCard() + '<section class="glass card"><div class="week">' + wk + '</div><p class="mut" style="margin-top:8px">' + FE.weekDone() + ' von ' + pl.days.length + ' Einheiten diese Woche · Serie: ' + FE.weekStreak() + (FE.weekStreak() === 1 ? ' Woche' : ' Wochen') + '</p>' + recent() + '</section></div><div>' + yzCard(it, tg) +
+        HD.trainer.card('glass card', 1) + '<section class="glass card">' + rings() + woLine() + '</section>' + HD.trainer.questCard('glass card') + coachLine() + drinkCard() + '<section class="glass card"><div class="week">' + wk + '</div><p class="mut" style="margin-top:8px">' + FE.weekDone() + ' von ' + pl.days.length + ' Einheiten diese Woche · Serie: ' + FE.weekStreak() + (FE.weekStreak() === 1 ? ' Woche' : ' Wochen') + '</p>' + recent() + '</section></div><div>' + yzCard(it, tg) +
         (day && i.state !== 'done' ? '<section class="glass card"><h2>' + esc(day.name) + (i.state === 'rest' ? ' <span class="mut">am ' + HD.WDL[HD.wd(i.next.date)] + '</span>' : '') + '</h2>' + day.items.map(function (q) { return '<div class="ex"><span>' + esc(FD.EX[q.ex].name) + '</span><span>' + q.sets + ' × ' + q.lo + '–' + q.hi + '</span></div>'; }).join('') + '</section>' : '') +
         '<section class="glass card row"><span class="sp"><span class="mut">Trendgewicht</span><b style="display:block;font-size:26px;font-weight:500">' + (t.length ? nf(t[t.length - 1].t, 1) + ' kg' : '–') + '</b>' + (t.length && t7 !== null ? '<span class="mut">' + (t[t.length - 1].t - t7 > 0 ? '+' : '') + nf(t[t.length - 1].t - t7, 1) + ' kg in 7 Tagen</span>' : '<span class="mut">Trag dein Gewicht ein</span>') + '</span><button class="pill gh" data-a="weigh">' + ic('scale', 18) + 'Wiegen</button></section></div></div>';
     },
@@ -95,7 +60,7 @@
       var up = HD.upcoming(21), kt = HD.link.kal(), sh = HD.list('shop'), td = HD.list('todo');
       var sw = '<div class="chips seg">' + [['', 'Termine'], ['haus', 'Haushalt']].map(function (x) { return '<button data-a="sub:' + x[0] + '" class="' + (sub === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
       if (sub === 'haus') return '<div class="head"><h1>Haushalt</h1></div>' + sw + HD.plus.house();
-      return '<div class="head"><h1>Kalender</h1><button class="pill gh" data-a="month:0">' + ic('cal', 18) + 'Monat</button><button class="pill" data-a="evnew">' + ic('plus', 18) + 'Termin</button></div>' + sw + '<div class="cols"><div><section class="glass card"><h2>Als Nächstes</h2>' +
+      return '<div class="head"><h1>Kalender</h1><button class="pill gh" data-a="month:0">' + ic('cal', 18) + 'Monat</button><button class="pill" data-a="evnew">' + ic('plus', 18) + 'Termin</button></div>' + sw + HD.heim.weekTab() + '<div class="cols"><div><section class="glass card"><h2>Als Nächstes</h2>' +
         (up.slice(0, 12).map(function (x) { return '<button class="ev" data-a="ev:' + esc(x.e.id) + '"' + (x.e.ap ? ' style="border-left:4px solid ' + kcol(x.e.kal) + ';padding-left:10px"' : '') + '><span class="em">' + esc(x.e.e || '📅') + '</span><span class="sp"><b>' + esc(x.e.t) + '</b><span class="mut">' + HD.dayName(x.in, x.d) + (x.e.time ? ', ' + x.e.time + (x.e.ez && x.e.ez !== x.e.time && x.e.end === x.e.date ? ' bis ' + x.e.ez : '') + ' Uhr' : x.e.mehr ? ', läuft weiter' : '') + (x.e.ort ? ' · ' + esc(x.e.ort) : '') + (x.e.wait ? ' · wird übertragen' : '') + '</span></span></button>'; }).join('') || '<p class="mut">In den nächsten drei Wochen steht nichts an. Trag Termine, Müllabfuhr oder Geburtstage ein.</p>') +
         '<div class="row" style="margin-top:12px"><span class="sp mut">Apple-Kalender: ' + esc(HD.link.kalText()) + '</span>' + (kt ? '<button class="pill gh" data-a="kget">Neu laden</button>' : '<button class="pill gh" data-a="set:live">Verbinden</button>') + '</div><button class="pill gh full" style="margin-top:12px" data-a="ics">Kalenderdatei einlesen (.ics)</button></section></div><div>' + listCard('shop', 'Einkaufsliste', sh) + listCard('todo', 'Aufgaben', td) + '</div></div>';
     },
@@ -115,12 +80,26 @@
       return '<div class="head"><h1>Apps</h1>' + (a.length ? '<button class="pill gh" data-a="edit">' + (edit ? 'Fertig' : 'Bearbeiten') + '</button>' : '') + '<button class="pill" data-a="aadd">' + ic('plus', 18) + 'App</button></div><div class="grid">' +
         '<a class="glass tile" href="fit/index.html">' + ic('dumbbell', 28) + '<span><b>Formkurve</b><small>Training & Ernährung</small></span></a>' +
         a.map(function (x) { return '<button class="glass tile" data-a="' + (edit ? 'adel:' : 'app:') + x.id + '"><span class="top" style="width:100%"><span style="font-size:28px;line-height:1">' + esc(x.e || '🔗') + '</span>' + (edit ? ic('x', 20) : '') + '</span><span style="width:100%"><b>' + esc(x.name) + '</b><small>' + (x.hook ? 'Aktion auslösen' : 'Öffnen') + '</small></span></button>'; }).join('') +
-        [['alarm', 'sun', 'Wecker', HD.plus.alText()], ['musik', 'play', 'Musik', HD.musik.text()], ['news', 'book', 'Nachrichten', 'Tagesschau'], ['dep', 'steps', 'Abfahrten', 'Bus und Bahn'], ['uhren', 'clock', 'Uhren', 'Stoppuhr, Weltuhr'], ['wlan', 'link', 'Gäste-WLAN', 'QR-Code zum Scannen'], ['strom', 'bolt', 'Strompreis', 'Günstige Stunden']].map(function (x) { return '<button class="glass tile" data-a="' + x[0] + '">' + ic(x[1], 28) + '<span style="width:100%"><b>' + x[2] + '</b><small>' + esc(x[3]) + '</small></span></button>'; }).join('') +
+        [['stset', 'mic', 'Assistent', HD.stimme.text()], ['solar', 'sun', 'Solarstrom', HD.solar.text()], ['alarm', 'sun', 'Wecker', HD.plus.alText()], ['dep', 'steps', 'Abfahrten', 'Bus und Bahn'], ['uhren', 'clock', 'Uhren', 'Stoppuhr, Weltuhr'], ['wlan', 'link', 'Gäste-WLAN', 'QR-Code zum Scannen'], ['strom', 'bolt', 'Strompreis', 'Günstige Stunden'], ['design', 'photo', 'Aussehen', 'Startseite, Uhr, Bilder']].map(function (x) { return '<button class="glass tile" data-a="' + x[0] + '">' + ic(x[1], 28) + '<span style="width:100%"><b>' + x[2] + '</b><small>' + esc(x[3]) + '</small></span></button>'; }).join('') +
         '<button class="glass tile" data-a="timer">' + ic('timer', 28) + '<span><b>Timer</b><small>' + (HD.plus.timers().length ? HD.plus.timers().length + (HD.plus.timers().length === 1 ? ' läuft' : ' laufen') : 'Küche, Pause, Fokus') + '</small></span></button>' +
         '<button class="glass tile" data-a="snd">' + ic('moon', 28) + '<span><b>Naturklänge</b><small>' + (sndOn ? SND[sndOn][1] + ' läuft' : 'Regen, Meer, Wind') + '</small></span></button>' +
         '<button class="glass tile" data-a="set">' + ic('gear', 28) + '<span><b>Einstellungen</b><small>' + esc(HD.link.who() ? HD.link.cloudText() : 'Geräte verbinden') + '</small></span></button></div>';
     }
   };
+  HD.heim.reg('fit', { n: 'Fitness', f: function () { return '<section class="glass card">' + (FE.prof() && FE.plan() ? rings() + woLine() : setupFit()) + '</section>'; } });
+  HD.heim.reg('habits', { n: 'Habits', f: function () {
+    var d = HD.day(), now = tod(), hs = HD.habits().filter(function (h) { return !h.quit && HD.habitDue(h, d); }); hs.sort(function (a, b) { return HD.habitDone(a, d) - HD.habitDone(b, d) || (b.tod === now) - (a.tod === now); });
+    return '<section class="glass card hb">' + (hs.length ? '<div class="hq">' + hs.slice(0, 5).map(function (h) { return '<button data-a="h:' + h.id + '" aria-label="' + esc(h.name) + '">' + ring(HD.habitVal(h, d), HD.habitGoal(h), '#b9f3cf', 50, hInner(h, d)) + '<span class="nm">' + esc(h.name) + '</span></button>'; }).join('') + '</div>' :
+      '<button class="row" style="width:100%" data-a="tab:habits"><span class="sp"><b>' + (HD.habits().length ? 'Heute steht kein Habit an' : 'Ersten Habit anlegen') + '</b></span>' + ic('right', 20) + '</button>') + '</section>';
+  } });
+  HD.heim.reg('form', { n: 'Form und Tagesplan', i: 'Dein Trainer am Morgen', f: function () { return HD.trainer.card('glass card', 1); } }); HD.heim.reg('aufgabenw', { n: 'Wochenaufgaben Fitness', f: function () { return HD.trainer.questCard('glass card'); } });
+  HD.heim.reg('solar', { n: 'Solarstrom', i: 'Vorbereitet für deine Anlage', f: function () { return HD.solar.card(); } });
+  HD.heim.reg('coach', { n: 'Tipps vom Coach', f: function () { return FE.prof() && FE.plan() ? coachLine() : ''; } });
+  HD.heim.reg('wasser', { n: 'Wasser', f: function () { return drinkCard(); } });
+  HD.heim.reg('einkauf', { n: 'Einkaufsliste', f: function () { return listCard('shop', 'Einkaufsliste', HD.list('shop').slice(0, 6)); } });
+  HD.heim.reg('aufgaben', { n: 'Aufgaben', f: function () { return listCard('todo', 'Aufgaben', HD.list('todo').slice(0, 6)); } });
+  HD.heim.reg('notizen', { n: 'Notizen', f: function () { return HD.plus.noteCard(); } });
+  HD.heim.reg('geraete', { n: 'Smart-Home-Geräte', i: 'Die ersten vier', f: function () { var ts = HD.all('tiles').sort(function (a, b) { return a.o - b.o; }).slice(0, 4); return ts.length ? '<div class="grid" style="margin-bottom:12px">' + ts.map(function (t) { var k = HA.DOM[t.eid.split('.')[0]] || ['sensor'], on = HA.isOn(HA.st[t.eid]) && !/^sensor/.test(t.eid); return '<button class="glass tile' + (on ? ' on' : '') + '" data-a="t:' + t.id + '">' + ic(k[0], 26) + '<span style="width:100%"><b>' + esc(t.name) + '</b><small>' + esc(HA.text(t.eid)) + '</small></span></button>'; }).join('') + '</div>' : ''; } });
   function hCard(h) {
     var d = HD.day(), dots = ''; for (var i = 6; i >= 0; i--) { var x = HD.addDays(d, -i); dots += '<i class="' + (HD.habitDue(h, x) ? (HD.habitDone(h, x) ? 'd' : '') : 'n') + '"></i>'; }
     return '<div class="glass hc"><button data-a="h:' + h.id + '" style="display:block;width:100%" aria-label="' + esc(h.name) + (h.quit ? ': Rückfall eintragen' : ' abhaken') + '">' + ring(HD.habitVal(h, d), HD.habitGoal(h), h.quit ? '#ffd28a' : '#b9f3cf', 70, hInner(h, d)) + '</button><button data-a="hd:' + h.id + '" style="display:block;width:100%;text-align:center"><b>' + esc(h.name) + '</b><span class="mut">' + HD.streakText(h) + '</span><span class="dots">' + dots + '</span></button></div>';
@@ -163,11 +142,16 @@
   var SUG = [{ e: '🏋️', name: 'Training', auto: 'workout' }, { e: '🥩', name: 'Proteinziel', auto: 'protein' }, { e: '👟', name: 'Schrittziel', auto: 'steps' }, { e: '🎯', name: 'Kalorien getroffen', auto: 'kcal' }, { e: '⚖️', name: 'Wiegen', auto: 'weigh' }, { e: '💧', name: 'Wasser', auto: 'water' }, { e: '😴', name: '8 Stunden Schlaf' }, { e: '📖', name: 'Lesen' }, { e: '🧘', name: 'Dehnen' }, { e: '📵', name: 'Kein Handy im Bett', tod: 'a' }, { e: '🍬', name: 'Keine Süßigkeiten', quit: 1 }, { e: '🚭', name: 'Nicht rauchen', quit: 1 }];
   var AUTO = { '': 'Ich hake selbst ab', workout: 'Training absolviert', protein: 'Proteinziel erreicht', steps: 'Schrittziel erreicht', kcal: 'Kalorienziel getroffen', weigh: 'Gewicht eingetragen', water: 'Wasserziel erreicht', fast: 'Fastenziel erreicht' };
 
+  var last = '', lastNav = '', dq = 0;
+  /* nur neu aufbauen, wenn sich wirklich etwas geändert hat */
   function draw() {
-    var y = page.scrollTop; page.innerHTML = P[tab](); page.scrollTop = y;
-    $('#nav').innerHTML = TABS.map(function (t) { return '<button data-a="tab:' + t[0] + '"' + (t[0] === tab ? ' class="on" aria-current="page"' : '') + ' aria-label="' + t[2] + '">' + ic(t[1], 23) + '<span>' + t[2] + '</span></button>'; }).join('');
+    dq = 0; var h = P[tab](), n; if (h !== last || !page.firstChild) { var y = page.scrollTop; page.innerHTML = last = h; page.scrollTop = y; }
+    HD.wetter.fx(tab === 'home');
+    n = HD.heim.tabs(TABS).map(function (t) { return '<button data-a="tab:' + t[0] + '"' + (t[0] === tab ? ' class="on" aria-current="page"' : '') + ' aria-label="' + t[2] + '">' + ic(t[1], 23) + '<span>' + t[2] + '</span></button>'; }).join(''); if (n !== lastNav) $('#nav').innerHTML = lastNav = n;
   }
-  function go(t) { tab = t; HD.link.fast = t === 'fit' || t === 'home'; if (HD.link.fast) HD.link.soonYazio(); edit = false; page.style.animation = 'none'; void page.offsetWidth; page.style.animation = ''; page.scrollTop = 0; draw(); }
+  /* mehrere Änderungen kurz hintereinander: ein Aufbau */
+  function soon() { if (!dq) dq = 1, setTimeout(function () { if (dq) draw(); }, 30); }
+  function go(t) { tab = t; if (t !== 'home') HD.heim.edit = false; HD.link.fast = t === 'fit' || t === 'home'; if (HD.link.fast) HD.link.soonYazio(); edit = false; page.style.animation = 'none'; void page.offsetWidth; page.style.animation = ''; page.scrollTop = 0; draw(); }
 
   /* ---------- Blatt ---------- */
   function open(title, html, id) { cur = id || title; sheet.innerHTML = '<div class="sh" role="dialog" aria-label="' + esc(title) + '"><div class="ttl"><span>' + esc(title) + '</span><button data-a="close" aria-label="Schließen">' + ic('x', 24) + '</button></div>' + html + '</div>'; sheet.hidden = false; }
@@ -180,8 +164,7 @@
   function settings(part) {
     var all = !part, h = '';
     if (all || part === 'ort') h += '<h3>Ort fürs Wetter</h3>' + inp('s-city', HD.local('city') ? 'Aktuell: ' + esc(HD.local('city').name) : 'Stadt', '', 'placeholder="Stadt suchen"') + '<button class="pill" data-a="city">Suchen</button><div id="cities"></div>';
-    if (all) h += '<h3>Hintergrund</h3><div class="two">' + sel('s-bg', 'Motive', { auto: 'Passend zur Tageszeit', morgen: 'Morgen', tag: 'Tag', abend: 'Abend', nacht: 'Nacht', own: 'Eigene Fotos' }, HD.local('bgMode') || 'auto') + sel('s-min', 'Wechsel', { 10: 'alle 10 Minuten', 30: 'alle 30 Minuten', 60: 'stündlich', 1440: 'täglich' }, HD.local('bgMin') || 30) + '</div><div class="th">' + HD.bg.own().map(function (o) { return '<button data-a="pdel:' + o.id + '" aria-label="Foto löschen"><img src="' + o.src + '" alt=""></button>'; }).join('') + '</div><label>Eigene Fotos hinzufügen (antippen zum Löschen)<input type="file" id="s-photo" accept="image/*" multiple></label>' +
-      '<h3>Bilderrahmen</h3>' + sel('s-fr', 'Nur Foto und Uhr zeigen (oder auf die Uhr tippen)', { 0: 'Nur beim Antippen', 2: 'nach 2 Minuten', 5: 'nach 5 Minuten', 15: 'nach 15 Minuten' }, HD.local('frameMin') || 0) + '<h3>Anzeige</h3><div class="two">' + sel('s-glass', 'Glaseffekt', { '': 'Voll', lite: 'Leicht (schneller)' }, HD.local('glass') || '') + sel('s-n1', 'Nachts dimmen ab', { '': 'nie', 20: '20 Uhr', 21: '21 Uhr', 22: '22 Uhr', 23: '23 Uhr' }, HD.local('n1') === undefined ? 22 : HD.local('n1')) + sel('s-n2', 'bis', { 5: '5 Uhr', 6: '6 Uhr', 7: '7 Uhr', 8: '8 Uhr' }, HD.local('n2') || 6) + sel('s-red', 'Nachts rötlich', { '': 'Nein', 1: 'Ja' }, HD.local('red') || '') + '</div><h3>Feiertage und Schulferien</h3>' + sel('s-land', 'Bundesland', HD.plus.LAND, HD.local('land') || '');
+    if (all) h += '<h3>Aussehen</h3><div class="btns" style="margin-top:0"><button class="pill" data-a="design">Startseite, Uhr, Bilder und Farben</button></div>'; if (all) h += '<h3>Sprachassistent</h3><div class="btns" style="margin-top:0"><button class="pill" data-a="stset">' + esc(HD.stimme.name()) + ' einrichten</button></div>'; if (all) h += '<h3>Anzeige</h3><div class="two">' + sel('s-glass', 'Glaseffekt', { '': 'Voll', lite: 'Leicht (schneller)' }, HD.local('glass') || '') + sel('s-n1', 'Nachts dimmen ab', { '': 'nie', 20: '20 Uhr', 21: '21 Uhr', 22: '22 Uhr', 23: '23 Uhr' }, HD.local('n1') === undefined ? 22 : HD.local('n1')) + sel('s-n2', 'bis', { 5: '5 Uhr', 6: '6 Uhr', 7: '7 Uhr', 8: '8 Uhr' }, HD.local('n2') || 6) + sel('s-red', 'Nachts rötlich', { '': 'Nein', 1: 'Ja' }, HD.local('red') || '') + '</div><h3>Feiertage und Schulferien</h3>' + sel('s-land', 'Bundesland', HD.plus.LAND, HD.local('land') || '');
     if (all || part === 'sync') h += '<h3>Deine Geräte</h3><p>Plan, Habits, Streak und Listen gleichen sich über dein Down-Konto ab. ' + esc(HD.link.cloudText()) + '.</p><h3>Zusätzlich: Sicherung bei GitHub</h3><p>Nicht nötig. Deine Daten landen dann auch in einem privaten GitHub-Repo, das nur dir gehört. Status: ' + esc(HD.syncState.text) + '</p>' + inp('s-repo', 'Repo', HD.local('ghRepo'), 'placeholder="deinname/zentrale-daten"') + inp('s-tok', 'Zugangs-Token' + (HD.local('ghToken') ? ' (gespeichert)' : ''), '', 'type="password" placeholder="' + (HD.local('ghToken') ? 'Leer lassen = behalten' : 'github_pat_…') + '"') + '<div class="btns"><button class="pill" data-a="sync">Verbinden</button>' + (HD.local('ghToken') ? '<button class="pill rd" data-a="unsync">Trennen</button>' : '') + '</div>';
     if (all || part === 'live') h += '<h3>Yazio</h3><p>' + esc(HD.link.state().text) + '</p><h3>Apple-Kalender</h3><p>' + esc(HD.link.kalText()) + '</p><p>Beide laufen über deinen Down-Server. Zugangsdaten trägst du dort als Secrets ein, nicht hier. Die Schritte stehen in der Anleitung, Abschnitt 4.</p><div class="btns"><button class="pill" data-a="livetest">Verbindung prüfen</button>' + (HD.link.down() ? '' : '<button class="pill gh" data-a="set:down">Down verbinden</button>') + '</div>';
     if (all || part === 'down') h += '<h3>Down</h3><p>' + esc(HD.link.downText()) + '</p>' + (HD.link.down() ? '<div class="btns"><button class="pill gh" data-a="dnsync">Aktualisieren</button><button class="pill rd" data-a="dnout">Trennen</button></div>' : '<p>Melde dich mit deinem Down-Konto an. Das Passwort wird nicht gespeichert.</p>' + inp('s-dm', 'E-Mail', '', 'type="email"') + inp('s-dp', 'Passwort', '', 'type="password"') + '<div class="btns"><button class="pill" data-a="dnin">Verbinden</button></div>');
@@ -253,8 +236,9 @@
 
   /* ---------- Bilderrahmen ---------- */
   var framed = false;
-  function frame(on) { framed = on; $('#frame').hidden = !on; $('#page').hidden = $('#nav').hidden = $('#scrim').hidden = on; if (on) frameTick(); }
-  function frameTick() { $('#frame').innerHTML = '<b>' + clock() + '</b><span>' + dateline() + (W && W.current && Date.now() - W.at < 6 * 36e5 ? ' · ' + Math.round(W.current.temperature_2m) + '°' : '') + '</span>' + (HD.musik.line() ? '<span>' + esc(HD.musik.line()) + '</span>' : ''); }
+  function frame(on) { framed = on; $('#frame').hidden = !on; $('#page').hidden = $('#nav').hidden = $('#scrim').hidden = on; orbs(); if (on) frameTick(); }
+  function orbs() { HD.stimme.orb(); }
+  function frameTick() { HD.heim.frame(); }
 
   /* ---------- Naturklänge (im Gerät erzeugt, keine Dateien) ---------- */
   var SND = { rain: ['🌧️', 'Regen'], sea: ['🌊', 'Meer'], wind: ['🍃', 'Wind'], brown: ['🌌', 'Tiefes Rauschen'] }, sn = null, sg = null, slfo = null, sndOn = '', sndEnd = 0, sndVol = 0.6;
@@ -315,7 +299,6 @@
     asave: function () { var u = safeUrl(val('a-u')); if (!val('a-n') || !u) return HD.toast('Name und gültige Adresse fehlen'); HD.put('apps', HD.uid(), { name: val('a-n'), e: val('a-e'), url: u, hook: !!val('a-h'), o: Date.now() }); close(); },
     adel: function (id) { HD.del('apps', id); },
     app: function (id) { var a = HD.get('apps', id), u = safeUrl(a.url || ''); if (!u) return; if (a.hook) fetch(u, { method: 'POST', mode: 'no-cors' }).then(function () { HD.toast(a.name + ' ausgelöst'); }, function () { HD.toast(a.name + ' nicht erreichbar'); }); else if (/^https?:/i.test(u)) window.open(u, '_blank', 'noopener'); else location.href = u; },
-    wx: function () { if (!W) return; open('Wetter in ' + HD.local('city').name, HD.plus.wxExtra() + wxTips() + W.daily.time.map(function (d, i) { var k = code(W.daily.weather_code[i], 1); return '<div class="li">' + ic(k[0], 24) + '<span style="margin-left:12px">' + (i ? HD.WDL[HD.wd(d)] : 'Heute') + ' · ' + k[1] + '</span><small>' + (W.daily.precipitation_probability_max[i] || 0) + ' % Regen</small><small>' + Math.round(W.daily.temperature_2m_min[i]) + '° / ' + Math.round(W.daily.temperature_2m_max[i]) + '°</small></div>'; }).join('') + '<div class="btns"><button class="pill gh" data-a="set:ort">Ort ändern</button></div>'); },
     food: function () { location.href = 'fit/index.html#food'; },
     dnin: async function () { var m = val('s-dm'), p = $('#s-dp').value; if (!m || !p) return HD.toast('E-Mail und Passwort eingeben'); HD.toast('Verbinde mit Down …'); try { await HD.link.login(m, p); HD.toast('Down ist verbunden'); close(); draw(); } catch (e) { HD.toast(e.message); } },
     dnsync: async function () { await HD.link.downSync(); HD.toast(HD.link.downText()); draw(); },
@@ -329,19 +312,19 @@
     weigh: function () { open('Gewicht heute', inp('w-n', 'Kilogramm', (HD.get('weights', HD.day()) || {}).kg, NUM) + '<div class="btns"><button class="pill" data-a="wsave">Speichern</button></div>'); },
     wsave: function () { var n = HD.num(val('w-n')); if (!(n > 25 && n < 350)) return HD.toast('Bitte ein Gewicht in kg eingeben'); HD.link.weigh(n, HD.day()); close(); },
     city: async function () { var q = val('s-city'); if (!q) return; try { var j = await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=de&name=' + encodeURIComponent(q))).json(); found = j.results || []; $('#cities').innerHTML = found.map(function (c, i) { return '<button class="li" data-a="pick:' + i + '"><span>' + esc(c.name) + '</span><small>' + esc([c.admin1, c.country].filter(Boolean).join(', ')) + '</small></button>'; }).join('') || '<p>Keinen Ort gefunden.</p>'; } catch (e) { HD.toast('Suche nicht erreichbar'); } },
-    pick: function (i) { var c = found[i]; HD.local('city', { name: c.name, lat: c.latitude, lon: c.longitude }); HD.local('wx', null); HD.local('wx2', null); close(); weather(); HD.plus.weather(); },
+    pick: function (i) { var c = found[i]; HD.local('city', { name: c.name, lat: c.latitude, lon: c.longitude }); HD.local('wx', null); HD.local('wx2', null); close(); weather(1); HD.plus.weather(); },
     sync: function () { var r = val('s-repo').replace(/^https?:\/\/github\.com\//, '').replace(/(\.git)?\/*$/, ''), t = val('s-tok'); if (!/^[\w.-]+\/[\w.-]+$/.test(r)) return HD.toast('Repo als deinname/reponame eingeben'); if (!t && !HD.local('ghToken')) return HD.toast('Token fehlt'); HD.local('ghRepo', r); if (t) HD.local('ghToken', t); HD.sync().then(function () { HD.toast(HD.syncState.text); if (cur && cur.indexOf('set:') === 0) settings(cur.slice(4)); }); },
     unsync: function () { HD.local('ghToken', null); HD.syncState = { text: 'Nicht verbunden' }; close(); },
     ha: function () { var u = val('s-hau').replace(/\/+$/, ''), t = val('s-hat'); if (!/^https?:\/\//.test(u)) return HD.toast('Adresse muss mit http:// oder https:// beginnen'); HD.local('haUrl', u); if (t) HD.local('haToken', t); close(); go('smart'); HA.connect(); },
     unha: function () { HD.local('haUrl', null); HD.local('haToken', null); HA.connect(); close(); },
     exp: function () { var a = document.createElement('a'); if (!('download' in a)) { open('Backup', '<p>Alles markieren, kopieren und in einer Notiz sichern. Zum Einspielen als .json-Datei speichern.</p><textarea readonly>' + esc(HD.exportData()) + '</textarea>'); return; } a.href = URL.createObjectURL(new Blob([HD.exportData()], { type: 'application/json' })); a.download = 'zentrale-' + HD.day() + '.json'; document.body.appendChild(a); a.click(); a.remove(); }, imp: function () { $('#s-imp').click(); },
-    pdel: function (id) { if (confirm('Foto entfernen?')) HD.photos.del(id).then(loadOwn).then(function () { settings(); }); }
+    pdel: function (id) { if (confirm('Foto entfernen?')) HD.photos.del(id).then(loadOwn).then(function () { A.hbild(); }); }
   };
   Object.assign(A, HD.plus.A);
-  window.UI = { open: open, close: close, draw: draw, go: go, val: val, inp: inp, sel: sel, sound: sound, beep: beep, code: code, stopSnd: function () { sndEnd = 0; stopSnd(); }, frame: frame, framed: function () { return framed; }, cur: function () { return cur; }, W: function () { return W; }, sub: A.sub, ready: function () { return !!ac && ac.state === 'running'; } };
+  window.UI = { run: function (a, x) { A[a](x); }, evForm: function (e) { evForm(e); }, open: open, close: close, draw: draw, go: go, val: val, inp: inp, sel: sel, sound: sound, beep: beep, code: code, stopSnd: function () { sndEnd = 0; stopSnd(); }, frame: frame, framed: function () { return framed; }, cur: function () { return cur; }, W: HD.wetter.data, TABS: TABS, tab: function () { return tab; }, kcol: kcol, sub: A.sub, ready: function () { return !!ac && ac.state === 'running'; } };
   var found = [];
   document.addEventListener('click', function (e) {
-    if (framed) { frame(false); return; }
+    if (framed) { frame(false); return; } if (HD.heim.lang && Date.now() - HD.heim.lang < 900) return;
     if (e.target === sheet) return close();
     var b = e.target.closest('[data-a]'); if (!b) return;
     var s = b.getAttribute('data-a'), i = s.indexOf(':'), f = A[i < 0 ? s : s.slice(0, i)]; if (f) f(i < 0 ? '' : s.slice(i + 1), b);
@@ -353,15 +336,15 @@
     if (t.id === 'e-ics' && t.files[0]) { var ir = new FileReader(); ir.onload = function () { var p = HD.parseIcs(String(ir.result)), m = {}; if (!p.list.length) return HD.toast('Keine kommenden Termine in der Datei gefunden'); p.list.forEach(function (x) { m[x.id] = x.v; }); HD.bulk('events', m); close(); HD.toast(p.list.length + (p.list.length === 1 ? ' Termin' : ' Termine') + ' eingelesen' + (p.skipped ? ', ' + p.skipped + ' mit komplizierter Wiederholung nur einmal' : '')); }; ir.readAsText(t.files[0]); }
     if (r) { var i = r.indexOf(':'), k = r.slice(0, i), en = r.slice(i + 1); return k === 'light' ? HA.call('light', 'turn_on', en, { brightness_pct: +v }) : k === 'ct' ? HA.call('light', 'turn_on', en, { color_temp_kelvin: +v }) : k === 'cover' ? HA.call('cover', 'set_cover_position', en, { position: +v }) : HA.call('media_player', 'volume_set', en, { volume_level: v / 100 }); }
     if (t.id === 's-bg') { HD.local('bgMode', v); bg(); } if (t.id === 's-min') { HD.local('bgMin', +v); bg(); }
-    if (t.id === 's-glass') { HD.local('glass', v); document.body.className = v; } if (t.id === 's-n1') { HD.local('n1', v === '' ? '' : +v); } if (t.id === 's-n2') HD.local('n2', +v); if (t.id === 's-red') HD.local('red', v ? 1 : null); if (t.id === 's-land') { HD.local('land', v || null); HD.local('ferien', null); HD.plus.holidays(); }
-    if (t.id === 's-photo') { var fs = [].slice.call(t.files); fs.reduce(function (p, f) { return p.then(function () { return HD.photos.add('bg', f, null, 1600); }); }, Promise.resolve()).then(function () { HD.local('bgMode', 'own'); return loadOwn(); }).then(function () { bg(); settings(); }).catch(function (x) { HD.toast(x.message); }); }
+    if (t.id === 's-glass') { HD.local('glass', v); HD.heim.stil(); } if (t.id === 's-n1') { HD.local('n1', v === '' ? '' : +v); } if (t.id === 's-n2') HD.local('n2', +v); if (t.id === 's-red') HD.local('red', v ? 1 : null); if (t.id === 's-land') { HD.local('land', v || null); HD.local('ferien', null); HD.plus.holidays(); }
+    if (t.id === 's-photo') { var fs = [].slice.call(t.files); fs.reduce(function (p, f) { return p.then(function () { return HD.photos.add('bg', f, null, 1600); }); }, Promise.resolve()).then(function () { HD.local('bgMode', 'own'); return loadOwn(); }).then(function () { bg(); A.hbild(); }).catch(function (x) { HD.toast(x.message); }); }
     if (t.id === 's-imp' && t.files[0]) { var fr = new FileReader(); fr.onload = function () { try { HD.importData(fr.result); HD.toast('Backup eingespielt'); close(); } catch (x) { HD.toast(x.message); } }; fr.readAsText(t.files[0]); }
   });
   var loadOwn = HD.bg.load;
 
   /* Wischen zwischen den Bereichen */
   var sx, sy; page.addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-  page.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) < 70 || Math.abs(dy) > 45) return; var i = TABS.map(function (t) { return t[0]; }).indexOf(tab) + (dx < 0 ? 1 : -1); if (TABS[i]) go(TABS[i][0]); }, { passive: true });
+  page.addEventListener('touchend', function (e) { var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) < 70 || Math.abs(dy) > 45) return; if (HD.heim.edit) return; var tl = HD.heim.tabs(TABS), i = tl.map(function (t) { return t[0]; }).indexOf(tab) + (dx < 0 ? 1 : -1); if (tl[i]) go(tl[i][0]); }, { passive: true });
 
   /* Takt */
   var touched = Date.now(), lastDay = HD.day(), lastMin = '', lastDraw = clock();
@@ -371,15 +354,15 @@
     var c = $('#clk'), n = clock(); if (framed && lastMin !== n) frameTick();
     if (lastMin !== n) { if (lastMin) HD.eventsOn(HD.day()).forEach(function (e) { if (e.time === n) { beep(); HD.toast((e.e || '📅') + ' Jetzt: ' + e.t); } }); lastMin = n; if (tab === 'home' && !cur) draw(); }
     if (sndEnd && Date.now() > sndEnd) { sndEnd = 0; stopSnd(); }
-    if (!framed && !cur && !HD.plus.busy() && HD.local('frameMin') && Date.now() - touched > HD.local('frameMin') * 6e4) frame(true);
+    if (!framed && !cur && !HD.heim.edit && !HD.plus.busy() && HD.local('frameMin') && Date.now() - touched > HD.local('frameMin') * 6e4) frame(true);
     if (lastDraw !== n) { lastDraw = n; bg(); if (lastDay !== HD.day()) { lastDay = HD.day(); draw(); } }
-    HD.plus.tick();
+    HD.plus.tick(); HD.heim.tick(); if (new Date().getSeconds() % 5 === 0) HD.solar.tick();
     night(); if (tab !== 'home' && !cur && Date.now() - touched > 180000) { touched = Date.now(); go('home'); }          /* Dock: nach 3 min zurück zur Uhr */
   }, 1000);
   setInterval(weather, 15 * 6e4);
-  HD.on(function (s) { if (s === 'sync') HA.watch(); if (s !== 'state' || tab === 'apps') draw(); });
-  HA.onchange = function () { if (tab === 'smart') draw(); };
-  document.body.className = HD.local('glass') || '';
-  HD.bg.start(); draw(); weather(); HA.connect(); HD.startSync(60); HD.plus.start();
+  HD.on(function (s) { if (s === 'sync') HA.watch(); if (s !== 'state' || tab === 'apps') soon(); });
+  HA.onchange = function () { if (tab === 'smart' || tab === 'home') soon(); };
+  HD.heim.stil();
+  HD.bg.start(); draw(); weather(); HA.connect(); HD.startSync(60); HD.plus.start(); HD.stimme.start();
   if (navigator.wakeLock) { var wl = function () { if (!document.hidden) navigator.wakeLock.request('screen').catch(function () { }); }; wl(); document.addEventListener('visibilitychange', wl); }
 })();

@@ -26,6 +26,7 @@
     HD.local('wx2', o); if (!U().cur()) U().draw();
   };
   function wx2() { var w = HD.local('wx2'), c = HD.local('city'); return w && c && Date.now() - w.at < 3 * 36e5 ? w : {}; }
+  X.wx2 = wx2;
   function warns() { var n = Date.now(); return (wx2().warn || []).filter(function (w) { return !w.b || new Date(w.b) > n; }); }
   function cap(s) { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
   function rainText() {
@@ -33,39 +34,27 @@
     var wet = l[0][1] >= 0.1, i; for (i = 1; i < l.length; i++) if ((l[i][1] >= 0.1) !== wet) return wet ? 'Niederschlag bis etwa ' + l[i - 1][0].slice(11) + ' Uhr' : 'Niederschlag ab etwa ' + l[i - 1][0].slice(11) + ' Uhr';
     return wet ? 'Niederschlag in den nächsten Stunden' : '';
   }
+  X.rainText = rainText; X.warnHtml = function () { return warns().map(function (x, i) { return li('warn:' + i, '⚠️ ' + esc(cap(x.e)), 'Details'); }).join(''); };
   function moon() { var a = ((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 864e5 % 29.530588853 + 29.530588853) % 29.530588853, i = Math.floor(a / 29.530588853 * 8 + 0.5) % 8; return ['🌑 Neumond', '🌒 zunehmende Sichel', '🌓 erstes Viertel', '🌔 zunehmender Mond', '🌕 Vollmond', '🌖 abnehmender Mond', '🌗 letztes Viertel', '🌘 abnehmende Sichel'][i]; }
+  X.moon = moon;
   X.wxExtra = function () {
-    var w = wx2(), h = warns().map(function (x, i) { return li('warn:' + i, '⚠️ ' + esc(cap(x.e)), 'Details'); }).join(''), r = rainText(), o = [];
-    if (r) o.push(r + '.'); else if (w.rain) o.push('In den nächsten drei Stunden bleibt es voraussichtlich trocken.');
-    if (w.aqi != null) o.push('Luftqualität: ' + (w.aqi <= 20 ? 'gut' : w.aqi <= 40 ? 'ordentlich' : w.aqi <= 60 ? 'mäßig' : w.aqi <= 80 ? 'schlecht' : 'sehr schlecht') + ' (Index ' + nf(w.aqi) + ').');
-    if (w.pol && w.pday === HD.day()) { var p = PO.map(function (q, i) { var v = w.pol[i]; return v >= 1 ? q[1] + ' ' + (v > q[3] ? 'stark' : v > q[2] ? 'mittel' : 'schwach') : ''; }).filter(Boolean); o.push('Pollen: ' + (p.join(', ') || 'heute kaum welche') + '.'); }
-    o.push('Mond: ' + moon() + '.'); return h + '<p' + (h ? ' style="margin-top:10px"' : '') + '>' + o.join(' ') + '</p>';
+    var w = wx2(), h = '';
+    if (w.pol && w.pday === HD.day()) h = '<h3>Pollen</h3><div class="wtip">' + PO.map(function (q, i) { var v = w.pol[i]; return '<span>' + q[1] + ': ' + (v < 1 ? 'keine' : v > q[3] ? 'stark' : v > q[2] ? 'mittel' : 'schwach') + '</span>'; }).join('') + '</div>';
+    return h + '<h3>Mond</h3><p>' + moon() + '</p>';
   };
   A.warn = function (i) { var w = warns()[i]; if (!w) return; var f = function (t) { var d = new Date(t); return HD.WD[HD.wd(HD.day(d))] + ' ' + hm(d); }; show('warn', cap(w.e), '<p><b>' + esc(w.h) + '</b></p><p>' + (w.a ? f(w.a) : '') + (w.b ? ' bis ' + f(w.b) + ' Uhr' : '') + '</p><p>' + esc(w.t) + '</p>' + (w.i ? '<p>' + esc(w.i) + '</p>' : '') + '<p>Quelle: Deutscher Wetterdienst</p>'); };
 
   /* ================= Nachrichten ================= */
   var nBusy = false;
-  X.news = async function (force) {
+  X.newsRss = async function (force) {
     if (HD.local('newsOff') || nBusy) return; var o = HD.local('news'); if (!force && o && Date.now() - o.at < 30 * 6e4) return; if (o && Date.now() - o.at < 2 * 6e4) return; nBusy = true;
     try {
       var d = new DOMParser().parseFromString(await (await get('https://www.tagesschau.de/index~rss2.xml')).text(), 'text/xml'), l = [].slice.call(d.querySelectorAll('item'), 0, 15).map(function (x) { var g = function (n) { var e = x.querySelector(n); return e ? e.textContent.trim() : ''; }, u = g('link'), p = new Date(g('pubDate')); var c = (x.getElementsByTagName('content:encoded')[0] || {}).textContent || '', m = /<img[^>]+src="(https:\/\/images\.tagesschau\.de\/[^"?]+)/.exec(c); return { t: g('title').slice(0, 200), d: g('description').slice(0, 900), i: m ? m[1] : '', u: /^https:\/\//.test(u) ? u : '', at: isNaN(p) ? 0 : +p }; }).filter(function (x) { return x.t; });
       if (l.length) HD.local('news', { at: Date.now(), l: l });
     } catch (e) { /* alte Meldungen bleiben stehen */ }
-    nBusy = false; if (shown('news')) A.news();
+    nBusy = false;
   };
   function news() { var n = HD.local('news'); return n && !HD.local('newsOff') && Date.now() - n.at < 6 * 36e5 ? n.l : []; }
-  function nImg(x, w) { return x.i ? '<span class="ni"><img src="' + esc(x.i + '?width=' + w) + '" alt="" onerror="this.parentNode.remove()"></span>' : ''; }
-  function nAt(x) { return x.at ? (HD.day(new Date(x.at)) === HD.day() ? 'Heute' : HD.short(HD.day(new Date(x.at)))) + ', ' + hm(new Date(x.at)) + ' Uhr' : ''; }
-  A.news = function () {
-    var l = news(), off = HD.local('newsOff'); if (!off) X.news();
-    show('news', 'Nachrichten', (off ? '<p>Nachrichten sind ausgeschaltet.</p>' : l.map(function (x, i) { return '<button class="nw" data-a="nwo:' + i + '">' + nImg(x, 512) + '<span class="nx"><b>' + esc(x.t) + '</b><small>' + nAt(x) + '</small></span></button>'; }).join('') || '<p>Gerade nicht erreichbar.</p>') + '<p style="margin-top:12px">Quelle: tagesschau.de</p><div class="btns">' + btn('newsoff', off ? 'Einschalten' : 'Ausschalten', 'gh') + '</div>');
-  };
-  A.nwo = function (i) {
-    var l = news(), x = l[i = +i]; if (!x) return A.news();
-    show('nwo', 'Nachricht', '<div class="nbig">' + nImg(x, 1280) + '<small>' + nAt(x) + '</small><h2>' + esc(x.t) + '</h2>' + (x.d && x.d !== x.t ? '<p>' + esc(x.d) + '</p>' : '<p>Zu dieser Meldung gibt es keinen Kurztext.</p>') + '</div><div class="btns">' + btn('news', ic('left', 18) + 'Alle', 'gh') + (l[i + 1] ? btn('nwo:' + (i + 1), 'Nächste' + ic('right', 18)) : '') + '</div>' + (x.u ? '<p class="nts2"><a class="pill gh sm" href="' + esc(x.u) + '" target="_blank" rel="noopener">Bei der Tagesschau lesen</a></p>' : ''));
-    var s = document.querySelector('.sh'); if (s) s.scrollTop = 0;
-  };
-  A.newsoff = function () { HD.local('newsOff', HD.local('newsOff') ? null : 1); X.news(true); A.news(); };
 
   /* ================= Abfahrten (Transitous) ================= */
   var dep = {}, dBusy = {}, sFound = [], TR = 'https://api.transitous.org/api/v1/';
@@ -114,6 +103,7 @@
     show('timer', 'Timer', l.map(function (t) { return '<div class="row" style="margin-bottom:8px"><span class="sp">' + esc(t.n) + '<div class="tmr">' + X.left(t) + '</div></span>' + btn('tdone:' + t.id, 'Stopp', 'rd') + '</div>'; }).join('') + U().inp('t-n', 'Name (optional)', '', 'placeholder="z. B. Nudeln"') + '<div class="chips">' + [1, 3, 5, 7, 10, 15, 20, 25, 30, 45, 60, 90].map(function (m) { return '<button data-a="tm:' + m + '">' + m + ' min</button>'; }).join('') + '</div><h3>Konzentriert arbeiten</h3><p>25 Minuten arbeiten, dann startet von selbst eine Pause von 5 Minuten.</p>' + btn('fokus', 'Fokus starten', 'gh'));
   };
   function addT(n, m, x) { U().sound(); HD.local('timers', timers().concat([Object.assign({ id: HD.uid(), n: n, end: Date.now() + m * 6e4 }, x || {})])); }
+  X.addTimer = addT; X.addAlarm = function (t) { saveAl(alarms().concat([{ id: HD.uid(), t: t, n: '', days: [], light: 0, ha: '', on: 1 }])); };
   A.tm = function (m) { addT(U().val('t-n').slice(0, 40) || m + ' Minuten', +m); A.timer(); }; A.tdone = function (id) { HD.local('timers', timers().filter(function (t) { return t.id !== id; })); A.timer(); }; A.fokus = function () { addT('Fokus', 25, { dann: 1 }); A.timer(); };
   var ZO = { 'America/Los_Angeles': 'Los Angeles', 'America/New_York': 'New York', 'America/Sao_Paulo': 'São Paulo', 'Europe/London': 'London', 'Europe/Berlin': 'Berlin', 'Europe/Istanbul': 'Istanbul', 'Asia/Dubai': 'Dubai', 'Asia/Kolkata': 'Delhi', 'Asia/Bangkok': 'Bangkok', 'Asia/Shanghai': 'Peking', 'Asia/Tokyo': 'Tokio', 'Australia/Sydney': 'Sydney' };
   function zt(z) { try { return new Date().toLocaleTimeString('de-DE', { timeZone: z, hour: '2-digit', minute: '2-digit' }); } catch (e) { return '–'; } }
@@ -208,6 +198,7 @@
   /* ================= Notizen ================= */
   var NC = ['#fff1a8', '#cdeccf', '#cfe3fb', '#fbd3d8'];
   function noteCard() { var l = HD.all('notes').sort(function (a, b) { return (b.pin || 0) - (a.pin || 0) || b.at - a.at; }); return '<section class="glass card"><div class="row" style="margin-bottom:8px"><h2 class="sp" style="margin:0">Notizen</h2>' + btn('note', ic('plus', 18), 'gh sm') + '</div>' + (l.length ? '<div class="nts">' + l.map(function (n) { return '<button data-a="note:' + n.id + '" style="background:' + (NC[n.c] || NC[0]) + '">' + (n.pin ? '📌 ' : '') + esc(n.t.slice(0, 160)) + '</button>'; }).join('') + '</div>' : '<p class="mut">Kurze Zettel für dich oder andere im Haushalt.</p>') + '</section>'; }
+  X.noteCard = noteCard;
   A.note = function (id) { var n = id ? HD.get('notes', id) : { t: '', c: 0, pin: 1 }; show('note', id ? 'Notiz' : 'Neue Notiz', '<textarea id="n-t" class="big" maxlength="1000" placeholder="Was soll niemand vergessen?">' + esc(n.t) + '</textarea><div class="two" style="margin-top:12px">' + U().sel('n-c', 'Farbe', { 0: 'Gelb', 1: 'Grün', 2: 'Blau', 3: 'Rosa' }, n.c) + U().sel('n-p', 'Auf der Startseite', { 1: 'Ja', '': 'Nein' }, n.pin || '') + '</div><div class="btns">' + btn('nsave:' + (id || ''), 'Speichern') + (id ? btn('ndel:' + id, 'Löschen', 'rd') : '') + '</div>'); };
   A.nsave = function (id) { var t = U().val('n-t'); if (!t) return HD.toast('Die Notiz ist leer'); HD.put('notes', id || HD.uid(), { t: t, c: +U().val('n-c'), pin: U().val('n-p') ? 1 : 0, at: Date.now() }); U().close(); }; A.ndel = function (id) { HD.del('notes', id); U().close(); };
   X.house = function () { return '<div class="cols"><div>' + mealCard() + noteCard() + '</div><div>' + choreCard() + routCard() + '</div></div>'; };
