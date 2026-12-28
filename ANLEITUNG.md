@@ -135,7 +135,7 @@ Einzelne Dienste ohne Home Assistant gehen als App-Kachel: App-Link (`spotify:`)
 - **Müllabfuhr und Termine:** Kalender → Termin. Vorlagen für Restmüll, Papier usw. sind dabei. Bietet deine Stadt den Abfuhrkalender als **.ics-Datei** an, liest du sie über „Kalenderdatei einlesen“ ein. Auch Exporte aus Google oder Apple Kalender gehen. Das ist ein einmaliges Einlesen, kein laufender Abgleich. Den Apple-Kalender verbindest du in Abschnitt 4.
 - **Countdown:** Beim Termin „Countdown auf der Startseite“ einschalten.
 - **Erinnerung:** Termine mit Uhrzeit melden sich mit Ton, solange die Zentrale offen ist und du sie seit dem Start einmal angetippt hast. Als Wecker ist das nicht zuverlässig genug.
-- **Bilderrahmen:** Auf die Uhr tippen, oder in den Einstellungen nach 2, 5 oder 15 Minuten automatisch.
+- **Bilderrahmen:** Zeigt auf Wunsch auch Timer, Schlagzeilen und die Streak-Erinnerung (Apps → Aussehen). Auf die Uhr tippen, oder in den Einstellungen nach 2, 5 oder 15 Minuten automatisch.
 - **Naturklänge:** Apps → Naturklänge, auf Wunsch mit Abschaltzeit.
 
 ## 7. Alltag: Überblick, Wecker, Haushalt und mehr
@@ -143,7 +143,7 @@ Einzelne Dienste ohne Home Assistant gehen als App-Kachel: App-Link (`spotify:`)
 - **Tagesüberblick:** Auf der Startseite auf das Datum tippen. Du siehst Wetter, Termine, Training, offene Habits, Essen, Haushalt und Schlagzeilen, ab 18 Uhr mit Blick auf morgen. „Vorlesen“ liest alles vor.
 - **Zeile unter dem Datum:** Sie wechselt alle 9 Sekunden zwischen dem, was gerade zählt: Warnung, Regen, Termin, Abfahrt, Essen, Haushalt, Notizen, Nachrichten. Antippen öffnet den passenden Bereich.
 - **Wetter:** Auf das Wetter tippen zeigt eine bewegte Szene, die nächsten 36 Stunden, Regenradar, zehn Tage zum Aufklappen, Luftqualität, Pollen und Warnungen des Deutschen Wetterdienstes. Regen und Schnee fallen auch auf der Startseite; abschalten unter Aussehen.
-- **Wecker:** Apps → Wecker. Der Bildschirm wird vorher langsam hell, eine Lampe aus Home Assistant kann mit hochdimmen. **Er klingelt nur, wenn die Zentrale offen ist, das iPhone am Strom hängt, laut gestellt ist und du die Zentrale seit dem letzten Start einmal angetippt hast.** Stelle für wichtige Termine zusätzlich den normalen Wecker. Wecker gelten nur auf dem Gerät, auf dem du sie anlegst.
+- **Wecker:** Apps → Wecker, auf Wunsch mit deinem Radiosender. Startet der Sender nicht, kommt der Weckton. Der Bildschirm wird vorher langsam hell, eine Lampe aus Home Assistant kann mit hochdimmen. **Er klingelt nur, wenn die Zentrale offen ist, das iPhone am Strom hängt, laut gestellt ist und du die Zentrale seit dem letzten Start einmal angetippt hast.** Stelle für wichtige Termine zusätzlich den normalen Wecker. Wecker gelten nur auf dem Gerät, auf dem du sie anlegst.
 - **Timer, Stoppuhr, Weltuhr:** Unter Apps. Mehrere Timer mit Namen laufen gleichzeitig. „Fokus“ startet nach 25 Minuten von selbst eine Pause.
 - **Musik:** Eigener Bereich unten in der Leiste. Mehr in Abschnitt 9.
 - **Gäste-WLAN:** Apps → Gäste-WLAN zeigt einen QR-Code. Nimm am besten das Gastnetz deines Routers, denn jeder am Dock kann ihn scannen.
