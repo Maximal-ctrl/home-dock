@@ -181,7 +181,7 @@
     if (n == null || !isFinite(n)) return '–';
     var s = Math.abs(n).toFixed(d || 0).split('.');
     s[0] = s[0].replace(/\B(?=(\d{3})+$)/g, '.');
-    if (s[1] && +s[1] === 0) s.pop();
+    if (s[1] && +s[1] === 0) s.pop(); else if (d === 2 && s[1].slice(-1) === '0') s[1] = s[1].slice(0, 1);
     var out = s.join(','); return (n < 0 && out !== '0' ? '−' : '') + out;
   };
   HD.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };

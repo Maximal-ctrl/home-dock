@@ -111,6 +111,8 @@
     var s = q ? M.find(q) : HD.local('rl') || all()[0]; if (!s) for (var i = 0; i < RS.length && !s; i++) try { var r = await fetch('https://' + RS[i] + '.api.radio-browser.info/json/stations/search?limit=8&hidebroken=true&is_https=true&order=clickcount&reverse=true&name=' + encodeURIComponent(q)), j = (await r.json()).filter(function (x) { return /^https:/.test(x.url_resolved) && /^(MP3|AAC|AAC\+)$/i.test(x.codec); })[0]; if (j) s = { n: String(j.name).trim().slice(0, 50), url: j.url_resolved, f: /^https:/.test(j.favicon) ? j.favicon : '' }; else break; } catch (e) { /* nächster Server */ }
     if (!s) return null; if (!rn || rn.url !== s.url) rplay(s); return s.n;
   };
+  M.ok = function () { return !!(rn && rn.ok && au && !au.paused); };
+  M.names = function () { return stations().concat(HD.local('rh') || [], all()).map(function (s) { return s.n; }).filter(function (n, i, a) { return n && a.indexOf(n) === i; }).slice(0, 40); };
   M.stop = function () { var w = cur(); if (rn) rstop(); if (w && w.q === 'spotify' && w.on) A.spc('pause'); return !!w; }; M.on = on; M.next = function (d) { if (rn || src() === 'radio') A.rskip(d); else A.spc(d > 0 ? 'next' : 'previous'); };
   X.stopRadio = function () { if (rn) rstop(); };
   function stations() { return HD.all('radio').sort(function (a, b) { return a.o - b.o; }); }
