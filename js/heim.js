@@ -10,7 +10,7 @@
 
   /* ================= Bausteine: H.reg(id, { n: Name, f: Inhalt, p: 1 = ohne eigenes Glas }) ================= */
   H.reg = function (id, o) { R[id] = o; };
-  var STD = { l: ['uhr', 'datum', 'zeile', 'wetter', 'musik', 'timer'], r: ['woche', 'fire', 'fit', 'habits'] };
+  var STD = { l: ['uhr', 'datum', 'zeile', 'wetter', 'musik', 'timer'], r: ['woche', 'rueck', 'fire', 'fit', 'habits'] };
   var VOR = [
     ['Alles im Blick', STD], ['Kalender', { l: ['uhr', 'datum', 'wetter', 'musik'], r: ['woche', 'aufgaben', 'einkauf'], w: 'liste' }], ['Fitness', { l: ['uhr', 'datum', 'zeile', 'fire'], r: ['form', 'fit', 'aufgabenw', 'habits'] }],
     ['Minimal', { l: ['uhr', 'datum', 'wetter'], r: [] }], ['Wetter', { l: ['uhr', 'datum', 'wetter'], r: ['tage', 'sonne', 'woche'] }], ['Musik und News', { l: ['uhr', 'datum', 'musik', 'wetter'], r: ['sender', 'news', 'woche'] }], ['Zuhause', { l: ['uhr', 'datum', 'wetter', 'timer'], r: ['geraete', 'solar', 'einkauf', 'notizen'] }]
@@ -78,6 +78,19 @@
   H.reg('sonne', { n: 'Sonne und Mond', f: function () { var w = HD.wetter.data(); if (!HD.wetter.fresh()) return ''; return '<section class="glass card row"><span style="font-size:30px;margin-right:14px">🌅</span><span class="sp"><b>' + w.daily.sunrise[0].slice(11, 16) + ' bis ' + w.daily.sunset[0].slice(11, 16) + ' Uhr</b><span class="mut" style="display:block">' + HD.plus.moon() + '</span></span></section>'; } });
   H.reg('naechster', { n: 'Nächster Termin, groß', p: 1, links: 1, f: function () { var x = HD.upcoming(14).filter(function (q) { return !/^fe:/.test(q.e.id); })[0]; return x ? '<button class="wx nxe" data-a="tab:plan">' + ic('cal', 28) + '<span style="margin-left:12px">' + esc(x.e.t) + '<small>' + HD.dayName(x.in, x.d) + (x.e.time ? ', ' + x.e.time + ' Uhr' : '') + '</small></span></button>' : ''; } });
   H.reg('jahr', { n: 'Jahresfortschritt', f: function () { var y = new Date().getFullYear(), a = y + '-01-01', n = HD.diff(a, HD.day()) + 1, t = HD.diff(a, (y + 1) + '-01-01'), w = Math.round(n / t * 100); return '<section class="glass card nb"><div class="ex"><span>' + y + '</span><span>Tag ' + n + ' von ' + t + ' · ' + w + ' %</span></div><i><b style="width:' + w + '%"></b></i></section>'; } });
+  /* Geburtstage der nächsten 90 Tage, aus eigenen Terminen und dem Apple-Kalender. Alter nur, wenn das Geburtsjahr eingetragen ist */
+  H.geb = function (n) {
+    var seen = {}; return HD.upcoming(n || 90).filter(function (x) { return /geburtstag|\bgeb\.|birthday/i.test(x.e.t) || (x.e.e === '🎂'); }).map(function (x) {
+      var a = x.e.rep === 'y' ? +x.d.slice(0, 4) - +x.e.date.slice(0, 4) : 0, t = /[a-zäöüß]s geburtstag/i.test(x.e.t) ? x.e.t : x.e.t.replace(/[’']s\b/g, '').replace(/\b(hat|von|geburtstag|birthday|geb\.)\b/gi, '').replace(/^[\s:,–-]+|[\s:,–-]+$/g, '').replace(/\s+/g, ' ') || 'Geburtstag';
+      return { t: t, d: x.d, in: x.in, a: a > 0 && a < 120 ? a : 0, id: x.e.id };
+    }).filter(function (x) { var k = x.t + x.d; return seen[k] ? false : (seen[k] = 1); });
+  };
+  H.reg('geb', { n: 'Geburtstage', i: 'Aus deinen Terminen', f: function () { var l = H.geb(90).slice(0, 4); return l.length ? '<section class="glass card"><h2>Geburtstage</h2>' + l.map(function (x) { return '<button class="ev" data-a="ev:' + esc(x.id) + '"><span class="em">🎂</span><span class="sp"><b>' + esc(x.t) + '</b><span class="mut" style="display:block">' + HD.short(x.d) + (x.a ? ', wird ' + x.a : '') + '</span></span><span class="mut">' + (x.in === 0 ? 'heute' : x.in === 1 ? 'morgen' : 'in ' + x.in + ' Tagen') + '</span></button>'; }).join('') + '</section>' : ''; } });
+  /* Wochenrückblick: Sonntag ab 17 Uhr und am Montag */
+  H.reg('rueck', { n: 'Wochenrückblick', i: 'Erscheint Sonntagabend und Montag', f: function () {
+    var w = HD.wd(HD.day()), so = w === 6 && new Date().getHours() >= 17; if (!(so || w === 0) || !FE.prof() || !FE.plan() || !FE.workouts().length) return ''; var l = HD.trainer.week(so ? 0 : 1);
+    return '<section class="glass card rck"><h2>' + (so ? 'Deine Woche' : 'Letzte Woche') + '</h2>' + l.slice(0, 5).map(function (x) { var i = x.indexOf(': '); return '<p><span>' + esc(x.slice(0, i)) + '</span><b>' + esc(x.slice(i + 2)) + '</b></p>'; }).join('') + '</section>';
+  } });
   H.reg('spruch', { n: 'Spruch des Tages', f: function () { return '<section class="glass card"><p style="font-size:17px;line-height:1.4">„' + esc(HD.fire.quote()) + '“</p></section>'; } });
 
   /* ================= Wochenkalender ================= */
