@@ -142,13 +142,13 @@ Einzelne Dienste ohne Home Assistant gehen als App-Kachel: App-Link (`spotify:`)
 
 - **Tagesüberblick:** Auf der Startseite auf das Datum tippen. Du siehst Wetter, Termine, Training, offene Habits, Essen, Haushalt und Schlagzeilen, ab 18 Uhr mit Blick auf morgen. „Vorlesen“ liest alles vor.
 - **Zeile unter dem Datum:** Sie wechselt alle 9 Sekunden zwischen dem, was gerade zählt: Warnung, Regen, Termin, Abfahrt, Essen, Haushalt, Notizen, Nachrichten. Antippen öffnet den passenden Bereich.
-- **Wetter:** Auf das Wetter tippen zeigt auch Regen in den nächsten Stunden, Luftqualität, Pollen, Mondphase und Warnungen des Deutschen Wetterdienstes.
+- **Wetter:** Auf das Wetter tippen zeigt eine bewegte Szene, die nächsten 36 Stunden, Regenradar, zehn Tage zum Aufklappen, Luftqualität, Pollen und Warnungen des Deutschen Wetterdienstes. Regen und Schnee fallen auch auf der Startseite; abschalten unter Aussehen.
 - **Wecker:** Apps → Wecker. Der Bildschirm wird vorher langsam hell, eine Lampe aus Home Assistant kann mit hochdimmen. **Er klingelt nur, wenn die Zentrale offen ist, das iPhone am Strom hängt, laut gestellt ist und du die Zentrale seit dem letzten Start einmal angetippt hast.** Stelle für wichtige Termine zusätzlich den normalen Wecker. Wecker gelten nur auf dem Gerät, auf dem du sie anlegst.
 - **Timer, Stoppuhr, Weltuhr:** Unter Apps. Mehrere Timer mit Namen laufen gleichzeitig. „Fokus“ startet nach 25 Minuten von selbst eine Pause.
-- **Musik:** Apps → Musik, Radio oder Spotify. Einrichtung in Abschnitt 9.
+- **Musik:** Eigener Bereich unten in der Leiste. Mehr in Abschnitt 9.
 - **Gäste-WLAN:** Apps → Gäste-WLAN zeigt einen QR-Code. Nimm am besten das Gastnetz deines Routers, denn jeder am Dock kann ihn scannen.
 - **Strompreis:** Apps → Strompreis zeigt die günstigsten Stunden. Das hilft nur mit einem dynamischen Tarif.
-- **Nachrichten:** Schlagzeilen der Tagesschau, unter Apps → Nachrichten abschaltbar. Der Nachrichten-Feed ist für die private Nutzung gedacht.
+- **Tagesschau:** Eigener Bereich mit Ressorts, deinem Bundesland, ganzen Artikeln, Videos, der Tagesschau in 100 Sekunden, Suche und Vorlesen. Artikel merkst du dir mit dem Stern. Die Inhalte kommen von tagesschau.de und sind für die private Nutzung gedacht.
 - **Haushalt:** Kalender → Haushalt. Dort liegen Essensplan (Zutaten wandern auf die Einkaufsliste), wiederkehrende Aufgaben, Routinen und Notizen.
 - **Feiertage und Schulferien:** Einstellungen → Bundesland wählen, dann stehen sie im Kalender.
 - **Nachts rötlich:** Einstellungen, zusammen mit der Nachtabdunklung.
@@ -158,6 +158,22 @@ Einzelne Dienste ohne Home Assistant gehen als App-Kachel: App-Link (`spotify:`)
 
 Ohne angelegte Haltestelle fragt die Zentrale dort nichts ab.
 
+### Startseite selbst gestalten
+
+Lange auf die Uhr drücken oder Apps → Aussehen. Du kannst Elemente hinzufügen, entfernen und verschieben, die Uhr, Farben, Glas und Hintergrundbilder ändern und die Leiste unten sortieren. „Dieses Design sichern“ bringt alles auf deine anderen Geräte. Eigene Fotos gehen auch.
+
+### Sprachassistent
+
+Apps → Assistent. Einschalten, Rufnamen wählen (voreingestellt ist „Jarvis“) und ausprobieren. Beispiele: „Öffne Radio und spiele den Sender 1Live“, „Timer auf zehn Minuten für Nudeln“, „Setze Milch auf die Einkaufsliste“, „Wie wird das Wetter morgen?“, „Was steht morgen an?“, „Guten Morgen“, „Licht Küche aus“.
+
+- **iPad oder iPhone ab iOS 14.5, in Safari geöffnet:** Die Zentrale kann selbst zuhören, auf Wunsch dauernd auf den Rufnamen, solange sie offen ist. Die Sprache wandelt dabei Apple in Text um. Als App auf dem Home-Bildschirm lässt iOS das Zuhören oft nicht zu.
+- **iPhone 6 Plus (iOS 12):** Apple erlaubt Webseiten dort kein Zuhören. Tippe auf den Mikrofon-Knopf und dann auf das Mikrofon der Tastatur.
+- **Mit Siri:** In der App „Kurzbefehle“ einen Kurzbefehl anlegen: „Text diktieren“, danach „URL codieren“, danach „URLs öffnen“ mit `https://DEINNAME.github.io/home-dock/?sag=` und dem codierten Text dahinter. Nenne ihn wie deinen Assistenten, dann reicht „Hey Siri, Jarvis“. Befehle, die etwas ändern, bestätigst du auf diesem Weg mit einem Tippen.
+
+### Solarstrom (vorbereitet)
+
+Apps → Solarstrom. Karte, Energiefluss und Ertragsprognose sind fertig, verbunden ist noch nichts. Sobald feststeht, welche App oder welcher Wechselrichter es ist, wird er unter „Verbindung einrichten“ angeschlossen. Home-Assistant-Sensoren und eine eigene JSON-Adresse gehen schon. „Beispielwerte“ zeigt, wie es aussehen wird.
+
 ## 8. Verlauf aus Hevy oder Strong mitnehmen
 
 In Hevy oder Strong die Trainings als **CSV** exportieren, dann Formkurve → Training → Verlauf → „Verlauf aus Hevy oder Strong übernehmen“. Vor dem Übernehmen siehst du, was erkannt wurde. Fehlt eine Übung, legst du sie unter Training → Übungen → „Eigene Übung“ mit genau demselben Namen an und liest die Datei noch einmal ein. Doppelte Einheiten entstehen dabei nicht.
@@ -166,9 +182,11 @@ In Hevy oder Strong die Trainings als **CSV** exportieren, dann Formkurve → Tr
 
 ### Radio
 
-Apps → Musik → **Radio**. Sender nach Namen suchen oder den Link eines Senders von radio.de einfügen. radio.de bietet keine Verbindung für andere Apps an, deshalb kommen dieselben Sender aus dem offenen Verzeichnis Radio Browser.
+Musik → **Radio**. Über 60 geprüfte Sender liegen nach Art sortiert bereit. Mit dem Herz landet einer bei deinen Sendern, mit dem Stern merkst du dir das laufende Lied. Weitere Sender findest du über „Suchen“, nach Namen oder mit dem Link eines Senders von radio.de. radio.de bietet keine Verbindung für andere Apps an, deshalb kommen dieselben Sender aus dem offenen Verzeichnis Radio Browser.
 
 Der **Songtitel** steckt bei vielen Sendern im Ton. Einige, zum Beispiel die Antenne-Sender, geben ihn direkt frei. Für andere wie 1LIVE oder SWR3 brauchst du die Server-Funktion aus Abschnitt 4b und die Anmeldung bei Down. Sendet ein Sender keinen Titel, siehst du nur seinen Namen.
+
+Songcover kommen aus der offenen Suche von Apple. Dafür wird der Titel dort angefragt.
 
 Das Radio spielt auf dem Dock selbst und stoppt, wenn du zu Formkurve wechselst oder die Zentrale schließt.
 
@@ -177,7 +195,7 @@ Das Radio spielt auf dem Dock selbst und stoppt, wenn du zu Formkurve wechselst 
 Die Zentrale zeigt, was gerade läuft, und steuert es: Pause, weiter, vor, zurück, Lautstärke, Gerät und Playlists. Der Ton kommt aus dem Handy, der Box oder dem Rechner, nicht aus dem Dock. Du brauchst **Spotify Premium**.
 
 1. Auf [developer.spotify.com/dashboard](https://developer.spotify.com/dashboard) anmelden → „Create app“. Name und Beschreibung sind frei.
-2. Bei „Redirect URIs“ genau die Adresse eintragen, die unter Apps → Musik → Spotify steht, also `https://DEINNAME.github.io/home-dock/`. „Web API“ auswählen, speichern.
+2. Bei „Redirect URIs“ genau die Adresse eintragen, die unter Musik → Spotify steht, also `https://DEINNAME.github.io/home-dock/`. „Web API“ auswählen, speichern.
 3. Die **Client ID** kopieren und in der Zentrale eintragen. Das „Client Secret“ brauchst du nicht, gib es nirgends ein.
 4. „Mit Spotify anmelden“. **Das machst du nur einmal, auf einem Gerät, das bei Down angemeldet ist.** Alle anderen Geräte (iPad, altes iPhone) brauchen dann nur noch die Down-Anmeldung: Apps → Einstellungen → Down. Spotify ist dort von selbst verbunden.
 
@@ -191,12 +209,15 @@ Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in d
 
 ## 10. Trainer: was du einstellen kannst
 
-**Streak:** Tippe jeden Abend zwischen 17 und 4 Uhr einmal auf die Flamme (Startseite, Fitness oder Coach). Ein ausgelassener Abend setzt sie zurück. Die Yazio-Streak daneben zählt die Tage in Folge mit Einträgen in Yazio.
+**Streak:** Tippe jeden Abend zwischen 17 und 4 Uhr einmal auf die Flamme (Startseite, Fitness oder Coach). Für je sieben Abende bekommst du einen Schutz, höchstens zwei. Verpasst du einen Abend, wird er von selbst eingelöst, sonst beginnt die Flamme neu. Die Yazio-Streak daneben zählt die Tage in Folge mit Einträgen in Yazio.
 
 **Kalorien und Nährwerte:** Es gilt immer das Tagesziel aus Yazio. Änderst du es dort, rechnet der Coach nach dem nächsten Abgleich damit (bei offenem Coach etwa alle zwei Minuten). Umgekehrt trägt der Coach ein neues Ziel in Yazio ein: unter Ernährung mit „Neu berechnen“, „± 100“ oder „Ändern“, im Wochen-Check-in oder im Chat („Setz mein Ziel auf 2.500 kcal“). Er schreibt nie ohne dein Antippen. Verbrannte Kalorien, die Yazio auf das Tagesziel aufschlägt, zeigt die Zentrale getrennt an. Unter Ernährung steht auch die Analyse der letzten sieben Tage; halb eingetragene Tage zählen nicht mit.
 
 **Plan in Down:** Der Plan des Coachs liegt automatisch in Down unter Training. Nach jeder Einheit passt er dort die Zielgewichte an. Deine eigenen Pläne in Down bleiben unberührt; Änderungen am Coach-Plan machst du im Coach, sonst werden sie beim nächsten Anpassen überschrieben.
 
+- **Form des Tages:** Oben im Coach. Sie entsteht aus deinem Check-in (Schlaf, Muskelkater, Energie), der Erholung, der Belastung und dem Essen von gestern. „Warum?“ zeigt die Rechnung. Es ist eine grobe Schätzung, kein medizinischer Wert.
+- **Wochenaufgaben, Stufe, Kraftziele, Muskelbalance:** Unter Heute und Fortschritt. Für eine Prognose braucht ein Kraftziel vier Einheiten über zwei Wochen.
+- **Chat:** Frag nach dem nächsten Gewicht, „Wann schaffe ich 100 kg Bankdrücken?“, deiner Woche oder was du noch essen kannst.
 - **Körperkarte:** Training → Übungen. Tippe auf einen Muskel für passende Übungen, Umfang, Erholung und Dehnung.
 - **Übungsseite:** Zeichnung mit Start und Ende, Technik, typische Fehler und ein Link zum Video bei MuscleWiki oder YouTube.
 - **Feedback:** Nach dem Training fragt der Coach pro Muskel nach Erholung und Umfang. Daraus wird ab der nächsten Einheit ein Satz mehr oder weniger. Das gilt auch für Trainings aus Down.
@@ -213,7 +234,7 @@ Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in d
 | Down-Zugang | Token nur auf dem jeweiligen Gerät, Passwort nirgends |
 | Yazio- und Apple-Zugang | nur als Secrets in deinem Supabase-Projekt, nie auf dem Gerät |
 | Tagebuch und Apple-Termine | als Kopie auf dem Gerät, nicht im Daten-Repo |
-| Abfragen nach außen | Open-Meteo und Bright Sky (gerundeter Ort), Open Food Facts (Suchbegriff), Unsplash (Bilder), Tagesschau (Schlagzeilen), OpenHolidays (Bundesland), Radio Browser und der gewählte Sender, Transitous (Haltestelle), Spotify (nur wenn verbunden), aWATTar (nur wenn du Strompreis öffnest) |
+| Abfragen nach außen | Open-Meteo und Bright Sky (gerundeter Ort), Open Food Facts (Suchbegriff), Unsplash (Bilder), Tagesschau (Nachrichten), Deutscher Wetterdienst (Radar), Apple (Titel des laufenden Lieds für das Cover), OpenHolidays (Bundesland), Radio Browser und der gewählte Sender, Transitous (Haltestelle), Spotify (nur wenn verbunden), aWATTar (nur wenn du Strompreis öffnest) |
 
 Die Übungszeichnungen stammen von Everkinetic (über wger.de, CC BY-SA 3.0), Details in `fit/img/QUELLEN.md`.
 
