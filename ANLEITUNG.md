@@ -224,6 +224,8 @@ Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in d
 - **Chat:** Frag nach dem nächsten Gewicht, „Wann schaffe ich 100 kg Bankdrücken?“, deiner Woche oder was du noch essen kannst.
 - **Körperkarte:** Training → Übungen. Tippe auf einen Muskel für passende Übungen, Umfang, Erholung und Dehnung.
 - **Übungsseite:** Zeichnung mit Start und Ende, Technik, typische Fehler und ein Link zum Video bei MuscleWiki oder YouTube.
+- **Auswertung:** Nach jeder Einheit (auch aus Down) vergleicht der Coach jede Übung mit dem letzten Mal und nennt das nächste Ziel. Unter Heute → Auswertung, in jeder Einheit im Verlauf oder mit der Frage „Wie war mein Training?“.
+- **Ansagen:** Schreibst du das Training hier mit, liest der Coach auf Wunsch kurz vor Pausenende den nächsten Satz vor. Der Schalter steht unten im laufenden Training.
 - **Feedback:** Nach dem Training fragt der Coach pro Muskel nach Erholung und Umfang. Daraus wird ab der nächsten Einheit ein Satz mehr oder weniger. Das gilt auch für Trainings aus Down.
 - **Trainingsblock:** 6 bis 10 Wochen, je nach Erfahrung. Du bleibst erst weiter weg vom Limit und gehst dann näher heran, danach kommt eine leichte Woche.
 - **Dehnen:** Nach dem Training gibt es eine Folge passend zu den Muskeln, die dran waren.
