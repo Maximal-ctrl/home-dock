@@ -344,6 +344,8 @@
   Object.assign(A, HD.plus.A);
   window.UI = { run: function (a, x) { A[a](x); }, evForm: function (e) { evForm(e); }, open: open, close: close, draw: draw, go: go, val: val, inp: inp, sel: sel, sound: sound, beep: beep, code: code, stopSnd: function () { sndEnd = 0; stopSnd(); }, frame: frame, framed: function () { return framed; }, cur: function () { return cur; }, W: HD.wetter.data, TABS: TABS, tab: function () { return tab; }, kcol: kcol, sub: A.sub, ready: function () { return !!ac && ac.state === 'running'; } };
   var found = [];
+  window.addEventListener('offline', function () { HD.toast('Kein Internet. Uhr, Wecker, Habits und Training gehen weiter'); });
+  window.addEventListener('online', function () { HD.toast('Wieder verbunden'); setTimeout(function () { if (tab === 'news' && A.nre && !UI.cur()) A.nre(); }, 1500); });
   document.addEventListener('click', function (e) {
     if (framed) { frame(false); return; } if (HD.heim.lang && Date.now() - HD.heim.lang < 900) return;
     if (e.target === sheet) return close();
