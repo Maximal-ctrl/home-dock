@@ -3,7 +3,7 @@ html,body{height:100%;overflow:hidden;background:#16241f;color:#fff;font:400 15p
 button,input,select{font:inherit;color:inherit;background:none;border:0;-webkit-appearance:none;appearance:none;border-radius:0}
 button{cursor:pointer;text-align:inherit}
 [data-a],#sheet{cursor:pointer}/* iOS leitet Tipps sonst nicht weiter */
-button:focus-visible,a:focus-visible,input:focus{outline:2px solid #fff;outline-offset:2px}
+input:focus{outline:2px solid #fff;outline-offset:2px}button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 .ic{display:block;flex:none}
 #bg,#scrim,#night{position:fixed;top:0;right:0;bottom:0;left:0}
