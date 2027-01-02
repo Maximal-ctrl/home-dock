@@ -2,7 +2,7 @@
 
 Home-Dock für ein altes iPhone (ab iOS 12) und Personal Trainer in einer Webseite. Reines HTML, CSS und JavaScript, ohne Build, Werbung oder Tracking.
 
-- **Zentrale:** Uhr, Wetter, Kalender, Habits, Haushalt, Smart Home über Home Assistant, Radio und Spotify, Abfahrten, Tagesschau, Bilderrahmen, Sprachassistent, frei gestaltbare Startseite
+- **Zentrale:** Uhr, Wetter, Kalender, Habits, Haushalt, Smart Home über Home Assistant, Radio und Spotify, YouTube und Twitch, Abfahrten, Tagesschau, Bilderrahmen, Sprachassistent, frei gestaltbare Startseite
 - **Formkurve:** Trainingsplan, Ernährung, Fortschritt und Coach
 
 Einrichtung: [ANLEITUNG.md](ANLEITUNG.md)
