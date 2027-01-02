@@ -229,7 +229,7 @@ Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in d
 
 Google erlaubt kostenlos etwa 100 Suchen am Tag. Deine YouTube-Empfehlungen und den Verlauf gibt Google nicht heraus.
 
-*Twitch* (Kanäle, denen du folgst): Auf [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) eine Anwendung registrieren, Weiterleitungs-URL `https://localhost`, Client-Typ „Öffentlich“. Die Client-ID unter Video → Zahnrad eintragen, „Mit Twitch verbinden“ tippen und den Code am Handy auf twitch.tv/activate eingeben. Nach 30 Tagen ganz ohne Nutzung fragt Twitch neu.
+*Twitch* (Kanäle, denen du folgst): Auf [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) eine Anwendung registrieren, Weiterleitungs-URL `https://localhost`, Client-Typ „Öffentlich“. Die Client-ID steht in `js/video.js` als `TWID`. Dann unter Video → Zahnrad „Mit Twitch verbinden“ tippen und den Code am Handy auf twitch.tv/activate eingeben. Nach 30 Tagen ganz ohne Nutzung fragt Twitch neu.
 
 *Ohne Down:* Für YouTube reicht ein API-Schlüssel aus demselben Google-Projekt (auf deine Website und die YouTube Data API v3 beschränkt), dann ohne Abos und Playlists aus dem Konto. Twitch meldest du je Gerät an.
 
