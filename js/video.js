@@ -78,7 +78,8 @@
 
   /* ================= Twitch: Daten ================= */
   var TS = 'user:read:follows', pend = null, ref = null;
-  function tid() { var z = zk('tw'); return !HD.local('twt') && z ? z.cid : get('tw').key || ''; }
+  var TWID = 'qhmlxc43dso65keaqbjt0e6ijd9eix';                 /* öffentliche Kennung der Twitch-Anwendung, kein Geheimnis */
+  function tid() { var z = zk('tw'); return !HD.local('twt') && z ? z.cid : get('tw').key || TWID; }
   function tok() { var z = zk('tw'); return HD.local('twt') || (z && { a: z.a, ex: z.x, u: z.u, z: 1 }); }
   function tpost(u, o) { return fetch('https://id.twitch.tv/oauth2/' + u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form(o) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, st: r.status, j: j }; }); }); }
   function keep(j) { var o = tok() || {}; HD.local('twt', Object.assign({}, o, { a: j.access_token, r: j.refresh_token || o.r, ex: Date.now() + (j.expires_in - 120) * 1000 })); }
@@ -264,13 +265,13 @@
   }
   A.vset = function () {
     var o = HD.local('vAuto') !== 0, team = !!HD.link.who(), lt = HD.local('twt'), h = '<h3>YouTube</h3>' + (kopf('yt', 'YouTube') || (team ? '<p>Einmal verbinden, dann haben alle deine Geräte Suche, Abos und Playlists. Dein Passwort gibst du nur bei Google ein.</p><div class="btns">' + btn('vz:yt', 'Mit YouTube verbinden') + '</div>' : '<p>Melde dich zuerst bei Down an. Dann gilt die Verbindung für alle deine Geräte.</p><div class="btns">' + btn('set:down', 'Bei Down anmelden') + '</div>') + (yown() ? '<p>Auf diesem Weg ist ein API-Schlüssel eingetragen.</p><div class="btns">' + btn('vimp', 'Abos übernehmen', 'gh') + btn('vkeyweg', 'Schlüssel entfernen', 'gh') + '</div>' : team ? '' : '<p>Ohne Down geht es mit einem API-Schlüssel, die Schritte stehen in der Anleitung, Abschnitt 9a.</p>' + U().inp('v-key', 'API-Schlüssel', '', AT) + '<div class="btns">' + btn('vkey', 'Speichern und testen', 'gh') + '</div>'));
-    h += '<h3>Twitch</h3>' + (lt ? '<p>Nur auf diesem Gerät angemeldet als <b>' + esc(lt.u.n) + '</b>.</p><div class="btns">' + btn('twaus', 'Abmelden', 'gh') + '</div>' : kopf('tw', 'Twitch') || (pend ? pcode(pend) : (team ? '<p>Einmal verbinden, dann sehen alle deine Geräte, wer live ist. Dein Passwort gibst du nur bei Twitch ein.</p>' : '<p>Gilt nur für dieses Gerät. Mit Down-Anmeldung gilt es für alle.</p>') + (tid() ? '' : U().inp('v-cid', 'Client-ID (Anleitung, Abschnitt 9a)', '', AT)) + '<div class="btns">' + btn(team ? 'vz:tw' : 'twan', 'Mit Twitch verbinden') + (tid() ? btn('twidweg', 'Andere Client-ID', 'gh') : '') + '</div>'));
+    h += '<h3>Twitch</h3>' + (lt ? '<p>Nur auf diesem Gerät angemeldet als <b>' + esc(lt.u.n) + '</b>.</p><div class="btns">' + btn('twaus', 'Abmelden', 'gh') + '</div>' : kopf('tw', 'Twitch') || (pend ? pcode(pend) : (team ? '<p>Einmal verbinden, dann sehen alle deine Geräte, wer live ist. Dein Passwort gibst du nur bei Twitch ein.</p>' : '<p>Gilt nur für dieses Gerät. Mit Down-Anmeldung gilt es für alle.</p>') + '<div class="btns">' + btn(team ? 'vz:tw' : 'twan', 'Mit Twitch verbinden') + '</div>'));
     h += '<h3>Nach einem Video</h3><div class="chips">' + chip('vauto:1', 'Nächstes abspielen', o) + chip('vauto:0', 'Anhalten', !o) + '</div>'; U().open('Video einrichten', h, 'vset');
   };
   A.vz = async function (d) {
-    var cid = d === 'tw' ? get('tw').key || U().val('v-cid').toLowerCase() : '', j; if (d === 'tw' && !/^[a-z0-9]{20,40}$/.test(cid)) return HD.toast('Die Client-ID hat etwa 30 Zeichen, nur Buchstaben und Ziffern');
+    var cid = d === 'tw' ? get('tw').key || TWID : '', j; if (d === 'tw' && !/^[a-z0-9]{20,40}$/.test(cid)) return HD.toast('Die Client-ID hat etwa 30 Zeichen, nur Buchstaben und Ziffern');
     try { j = await HD.link.konto({ dienst: d, start: 1, cid: cid }); if (!j.code) throw new Error('Die Server-Funktion ist noch nicht auf dem neuen Stand'); } catch (e) { return HD.toast(e.message === 'Unbekannte Anfrage' ? 'Die Server-Funktion ist noch nicht auf dem neuen Stand' : e.status === 404 ? 'Die Server-Funktion fehlt noch' : e.message); }
-    if (d === 'tw' && !get('tw').key) HD.put('video', 'tw', { key: cid }); var ok = d === 'yt' ? /^https:\/\/(www\.)?google\.com\/device/ : /^https:\/\/(www\.)?twitch\.tv\//;
+    var ok = d === 'yt' ? /^https:\/\/(www\.)?google\.com\/device/ : /^https:\/\/(www\.)?twitch\.tv\//;
     var me = zp = { d: d, code: j.code, url: ok.test(j.url) ? j.url : d === 'yt' ? 'https://www.google.com/device' : 'https://www.twitch.tv/activate', end: Date.now() + j.s * 1000 }, iv = Math.max(5, j.iv) * 1000 + 500; A.vset();
     (async function poll() {
       if (zp !== me) return; var p = null, f = ''; if (Date.now() > me.end) f = 'Der Code ist abgelaufen'; else try { p = await HD.link.konto({ dienst: d, dc: j.dc, cid: cid }); } catch (e) { if (e.code) f = e.message; } if (zp !== me) return;
