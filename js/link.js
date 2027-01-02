@@ -24,6 +24,7 @@
     if (r && r.fehler) { var e = new Error(r.fehler); e.code = r.code; e.erledigt = r.erledigt; throw e; } return r || {}; }
   L.titel = async function (url) { if (!ses()) throw new Error('nicht angemeldet'); return String((await fn({ was: 'titel', url: url })).titel || ''); };      /* Songtitel für Sender, die der Browser nicht direkt lesen darf */
   L.who = function () { var s = ses(); return s ? s.uid : ''; };
+  L.konto = function (o) { return fn(Object.assign({ was: 'konto' }, o)); };                    /* gemeinsames YouTube- und Twitch-Konto, siehe video.js */
   L.spotify = function (o) { return fn(Object.assign({ was: 'spotify' }, o)); };                /* gemeinsame Spotify-Anmeldung, siehe musik.js */
   function fnErr(e) { return e.status === 404 ? 'Die Server-Funktion fehlt noch (Anleitung, Abschnitt 4)' : e.message; }
   L.yazioSync = function () {
