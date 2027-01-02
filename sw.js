@@ -1,5 +1,5 @@
 /* Offline: eigene Dateien Netz zuerst, Fotos Cache zuerst. */
-var V = 'homedock-21', PH = 'zentrale-fotos';
+var V = 'homedock-22', PH = 'zentrale-fotos';
 var FILES = ['./', 'index.html', 'manifest.json', 'css/dock.css', 'css/streak.css', 'css/wetter.css', 'css/heim.css', 'css/musik.css', 'css/news.css', 'css/video.css', 'css/trainer.css', 'css/stimme.css', 'js/core.js', 'js/photos.js', 'js/bg.js', 'js/streak.js', 'js/data.js', 'js/engine.js', 'js/extra.js', 'js/downex.js', 'js/coach.js', 'js/link.js', 'js/trainer.js', 'js/ha.js', 'js/plus.js', 'js/musik.js', 'js/haus.js', 'js/news.js', 'js/wetter.js', 'js/heim.js', 'js/video.js', 'js/solar.js', 'js/stimme.js', 'js/dock.js', 'fit/', 'fit/index.html', 'fit/fit.css', 'fit/fit.js', 'fit/manifest.json', 'icons/dock-180.png', 'icons/fit-180.png'];
 /* Übungszeichnungen: fehlt eine, darf das die Installation nicht aufhalten */
 var IMG = 'bbcurl bbshrug bench benchdips cablecurl cablefly cablerow chinup crunch dbbench dbcurl dbohp decbb frontsquat goodmorning hack hammer hyperext incbb inccable incdb latraise legcurl lunge lycurl lyraise mohp ohp pecdeck preacher ropehammer row shrug sidecrunch skull tbar'.split(' ');

@@ -217,17 +217,21 @@ Ohne gemeinsame Anmeldung: Landet sie auf iPhone oder iPad im Browser statt in d
 
 **Ohne Einrichtung:** Video → YouTube, Link zu einem Video oder einer Playlist einfügen. Video → Twitch, Namen eines Kanals eingeben. Gemerkte Kanäle zeigen an, ob sie live sind. Wechselst du den Bereich, läuft das Video als kleines Fenster weiter. Das Fenster kannst du an der Titelleiste verschieben.
 
-**YouTube-Suche und Abos** (einmalig, kostenlos):
+**Konten verbinden** (einmalig, gilt für alle Geräte): Dafür brauchst du die Server-Funktion aus Abschnitt 4b in der aktuellen Fassung und die Tabelle aus `zentrale.sql`. Die Anmeldung liegt nur dort. Geräte mit Down-Anmeldung finden sie von selbst.
 
-1. Auf [console.cloud.google.com](https://console.cloud.google.com) ein Projekt anlegen.
-2. „YouTube Data API v3“ suchen und aktivieren.
-3. Anmeldedaten → Anmeldedaten erstellen → API-Schlüssel.
-4. Den Schlüssel beschränken: Websites `https://DEINNAME.github.io/*`, API „YouTube Data API v3“.
-5. In der Zentrale unter Video → Zahnrad eintragen. Danach kannst du deine Abos übernehmen. Dafür müssen sie bei YouTube kurz öffentlich sein.
+*YouTube* (Suche, Abos, Playlists, nur lesen):
 
-Google erlaubt kostenlos etwa 100 Suchen am Tag. Neue Videos deiner Kanäle kosten kaum etwas davon. Deine YouTube-Empfehlungen gibt Google nicht heraus.
+1. Auf [console.cloud.google.com](https://console.cloud.google.com) ein Projekt anlegen und „YouTube Data API v3“ aktivieren.
+2. Google Auth Platform einrichten: Nutzertyp „Extern“. Danach unter „Zielgruppe“ die App **veröffentlichen**. Im Testmodus läuft die Anmeldung nach sieben Tagen ab.
+3. Clients → Client erstellen → Typ „Fernseher und Geräte mit begrenzter Eingabe“.
+4. In Supabase unter Edge Functions → Secrets `GOOGLE_ID` (Client-ID) und `GOOGLE_SECRET` (Clientschlüssel) eintragen.
+5. In der Zentrale: Video → Zahnrad → „Mit YouTube verbinden“. Den Code am Handy auf google.com/device eingeben. Google warnt vor einer nicht überprüften App. Das ist deine eigene.
 
-**Twitch-Konto** (einmalig, kostenlos): Auf [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) eine Anwendung registrieren, Weiterleitungs-URL `https://localhost`, Client-Typ „Öffentlich“. Die Client-ID unter Video → Zahnrad eintragen und „Anmelden“ tippen. Den angezeigten Code gibst du am Handy auf twitch.tv/activate ein. Jedes Gerät meldest du einmal an. Nach 30 Tagen ohne Nutzung fragt Twitch neu.
+Google erlaubt kostenlos etwa 100 Suchen am Tag. Deine YouTube-Empfehlungen und den Verlauf gibt Google nicht heraus.
+
+*Twitch* (Kanäle, denen du folgst): Auf [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) eine Anwendung registrieren, Weiterleitungs-URL `https://localhost`, Client-Typ „Öffentlich“. Die Client-ID unter Video → Zahnrad eintragen, „Mit Twitch verbinden“ tippen und den Code am Handy auf twitch.tv/activate eingeben. Nach 30 Tagen ganz ohne Nutzung fragt Twitch neu.
+
+*Ohne Down:* Für YouTube reicht ein API-Schlüssel aus demselben Google-Projekt (auf deine Website und die YouTube Data API v3 beschränkt), dann ohne Abos und Playlists aus dem Konto. Twitch meldest du je Gerät an.
 
 Werbung und Regeln kommen von YouTube und Twitch, die Zentrale nutzt deren eigene Player. Beide unterstützen sehr alte Geräte nicht mehr offiziell. Bleibt das Bild auf dem iPhone 6 Plus schwarz, nimm das iPad.
 
@@ -255,8 +259,9 @@ Werbung und Regeln kommen von YouTube und Twitch, die Zentrale nutzt deren eigen
 | Daten | Ort |
 |---|---|
 | Training, Essen, Gewicht, Habits, Termine, Listen, Kacheln, Notizen, Essensplan, Haushalt, Routinen, Radiosender, Haltestellen, Video-Kanäle, Merkliste, YouTube-Schlüssel | Gerät und dein privates Repo |
-| Tokens, Wetter-Ort, Fotos, Wecker, Timer, Gäste-WLAN, Videoverlauf, Twitch-Anmeldung | nur das jeweilige Gerät |
+| Tokens, Wetter-Ort, Fotos, Wecker, Timer, Gäste-WLAN, Videoverlauf | nur das jeweilige Gerät |
 | Spotify | Client ID auf dem Gerät und im privaten Repo, dauerhafter Schlüssel in deinem Supabase-Projekt (nur für die Server-Funktion lesbar), auf den Geräten nur ein Zugang für höchstens eine Stunde |
+| YouTube- und Twitch-Konto | dauerhafter Schlüssel in deinem Supabase-Projekt (nur für die Server-Funktion lesbar), auf den Geräten nur ein Zugang für wenige Stunden und die Liste deiner Abos |
 | Down-Zugang | Token nur auf dem jeweiligen Gerät, Passwort nirgends |
 | Yazio- und Apple-Zugang | nur als Secrets in deinem Supabase-Projekt, nie auf dem Gerät |
 | Tagebuch und Apple-Termine | als Kopie auf dem Gerät, nicht im Daten-Repo |
