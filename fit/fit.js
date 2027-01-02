@@ -453,7 +453,7 @@
   /* ================= Rahmen ================= */
   var ZB = '<a class="zb" href="../index.html">' + ic('left', 20) + 'Zentrale</a>';                     /* immer sichtbar, auch beim Einrichten und im Training */
   function draw() {
-    charts = {}; document.body.className = 'dark ' + (HD.local('glass') || '');
+    charts = {}; document.body.className = 'dark ' + (HD.lite() ? 'lite' : '');
     if (!FE.prof() || !FE.plan() || O) { if (!O) begin(); $('#tabs').hidden = true; app.innerHTML = ZB + onboard(); return; }
     if (V.live && !active()) V.live = false;
     $('#tabs').hidden = V.live; app.innerHTML = ZB + (V.live ? live() : R[V.tab]());
