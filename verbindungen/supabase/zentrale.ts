@@ -3,7 +3,8 @@
 //   ZENTRALE_MAIL    deine Down-E-Mail (nur dieses Konto darf die Funktion benutzen)
 //   YAZIO_MAIL, YAZIO_PASSWORT
 //   APPLE_ID, APPLE_APP_PASSWORT  (app-spezifisches Passwort von account.apple.com, nicht dein Apple-Passwort)
-//   Spotify braucht kein Secret, aber einmalig die Tabelle aus zentrale.sql.
+//   Spotify und Twitch brauchen kein Secret, aber einmalig die Tabelle aus zentrale.sql.
+//   GOOGLE_ID, GOOGLE_SECRET  (OAuth-Client „Fernseher und Geräte mit begrenzter Eingabe“, nur für YouTube)
 // Yazio ist inoffiziell und kann jederzeit ausfallen. Formate nach juriadams/yazio und fliptheweb/yazio-mcp (MIT).
 // @ts-nocheck
 const env = (k) => (Deno.env.get(k) || '').trim();
@@ -313,6 +314,58 @@ async function spotify(b) {
   finally { sLauf = null; frei(); }
 }
 
+/* ================= YouTube- und Twitch-Konto: eine Anmeldung für alle Geräte =================
+   Anmeldung mit Code am Handy. Der dauerhafte Schlüssel bleibt in zentrale_zugang, Geräte bekommen kurzlebige Zugänge.
+   YouTube darf nur lesen, Twitch nur die Liste der Kanäle, denen du folgst. */
+const DIENST = {
+  yt: { n: 'YouTube', code: 'https://oauth2.googleapis.com/device/code', token: 'https://oauth2.googleapis.com/token', recht: { scope: 'https://www.googleapis.com/auth/youtube.readonly' } },
+  tw: { n: 'Twitch', code: 'https://id.twitch.tv/oauth2/device', token: 'https://id.twitch.tv/oauth2/token', recht: { scopes: 'user:read:follows' } },
+};
+const kLauf = {};
+const kLesen = async (d) => (await tabelle('GET', '?name=eq.konto-' + d + '&select=wert'))?.[0]?.wert || null;
+const kSichern = (d, w) => tabelle('POST', '?on_conflict=name', { name: 'konto-' + d, wert: w, stand: new Date().toISOString() });
+async function kPost(d, u, o) {
+  let r; try { r = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(o) }); } catch { throw new Fehler(DIENST[d].n + ' ist gerade nicht erreichbar', 'konto'); }
+  return { ok: r.ok, st: r.status, j: await r.json().catch(() => ({})) };
+}
+function kClient(d, cid) {
+  if (d === 'yt') { if (!env('GOOGLE_ID') || !env('GOOGLE_SECRET')) throw new Fehler('GOOGLE_ID und GOOGLE_SECRET fehlen in den Secrets', 'konto-secret'); return { client_id: env('GOOGLE_ID'), client_secret: env('GOOGLE_SECRET') }; }
+  if (!/^[a-z0-9]{20,40}$/.test(cid || '')) throw new Fehler('Die Twitch-Client-ID fehlt', 'konto-cid'); return { client_id: cid };
+}
+async function kWer(d, a, cid) {
+  const r = await fetch(d === 'yt' ? 'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true' : 'https://api.twitch.tv/helix/users', { headers: { Authorization: 'Bearer ' + a, ...(d === 'tw' ? { 'Client-Id': cid } : {}) } }), j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Fehler(d === 'yt' && /disabled|not been used/i.test(j.error?.message || '') ? 'Die „YouTube Data API v3“ ist im Google-Projekt noch nicht eingeschaltet' : DIENST[d].n + ' antwortet mit Fehler ' + r.status, 'konto');
+  if (d === 'yt') { const x = j.items?.[0]; return { id: x?.id || '', n: x?.snippet?.title || 'YouTube' }; } const u = j.data[0]; return { id: u.id, l: u.login, n: u.display_name };
+}
+async function kZugang(d, alt) {
+  const w = await kLesen(d); if (!w) throw new Fehler(DIENST[d].n + ' ist noch nicht verbunden', 'konto-leer'); if (w.x > Date.now() + 120000 && alt !== w.a) return w;
+  const r = await kPost(d, DIENST[d].token, { ...kClient(d, w.cid), grant_type: 'refresh_token', refresh_token: w.r });
+  if (!r.ok) {
+    const ab = d === 'yt' ? r.j.error === 'invalid_grant' : r.st === 400 || r.st === 401; if (!ab) throw new Fehler(DIENST[d].n + ' antwortet mit Fehler ' + r.st, 'konto');
+    const n = await kLesen(d); if (n && n.r !== w.r) return n;   // ein anderes Gerät war schneller
+    await tabelle('DELETE', '?name=eq.konto-' + d); throw new Fehler('Bitte verbinde ' + DIENST[d].n + ' neu', 'konto-leer');
+  }
+  const n = { ...w, a: r.j.access_token, r: r.j.refresh_token || w.r, x: Date.now() + (r.j.expires_in || 3600) * 1000 }; await kSichern(d, n); return n;
+}
+async function konto(b) {
+  const d = b.dienst, D = Object.hasOwn(DIENST, d) ? DIENST[d] : null; if (!D) throw new Fehler('Unbekannter Dienst', 'konto');
+  while (kLauf[d]) await kLauf[d]; let frei; kLauf[d] = new Promise((ok) => frei = ok);
+  try {
+    if (b.weg) { const w = await kLesen(d); await tabelle('DELETE', '?name=eq.konto-' + d); if (w) await kPost(d, d === 'yt' ? 'https://oauth2.googleapis.com/revoke' : 'https://id.twitch.tv/oauth2/revoke', d === 'yt' ? { token: w.r } : { client_id: w.cid, token: w.a }).catch(() => 0); return { weg: true }; }
+    if (b.start) {
+      const c = kClient(d, b.cid); await kLesen(d); const r = await kPost(d, D.code, { client_id: c.client_id, ...D.recht });
+      if (!r.ok) throw new Fehler(D.n + ' lehnt ab: ' + String(r.j.error_description || r.j.message || r.j.error || r.st).slice(0, 120), 'konto'); return { code: r.j.user_code, url: r.j.verification_url || r.j.verification_uri, dc: r.j.device_code, s: r.j.expires_in, iv: r.j.interval || 5 };
+    }
+    if (b.dc) {
+      if (typeof b.dc !== 'string' || b.dc.length > 500) throw new Fehler('Anmeldung unvollständig', 'konto'); const c = kClient(d, b.cid), r = await kPost(d, D.token, { ...c, ...(d === 'tw' ? D.recht : {}), device_code: b.dc, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' });
+      if (!r.ok) { const g = r.j.error === 'slow_down' || /pending/i.test((r.j.error || '') + (r.j.message || '')); if (g) return { warten: true }; throw new Fehler(r.j.error === 'access_denied' ? 'Die Anmeldung wurde abgelehnt' : 'Der Code ist abgelaufen. Starte noch einmal.', 'konto'); }
+      const w = { cid: d === 'tw' ? b.cid : '', a: r.j.access_token, r: r.j.refresh_token, x: Date.now() + (r.j.expires_in || 3600) * 1000 }; w.u = await kWer(d, w.a, w.cid); await kSichern(d, w); return kAus(w);
+    }
+    return kAus(await kZugang(d, b.alt));
+  } finally { delete kLauf[d]; frei(); }
+}
+const kAus = (w) => ({ a: w.a, s: Math.round((w.x - Date.now()) / 1000), cid: w.cid, u: w.u });
+
 /* ================= Gemeinsamer Stand aller Geräte (Plan, Habits, Streak, Listen …) =================
    Gemischt wird auf den Geräten. Hier zählt nur eine Nummer mit, damit niemand einen neueren Stand überschreibt. */
 async function stand(b) {
@@ -344,7 +397,7 @@ Deno.serve(async (req) => {
   const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...H, 'Content-Type': 'application/json' } });
   try {
     await darf(req); const b = await req.json();
-    if (b.was === 'yazio') return J(await yazio(b)); if (b.was === 'kalender') return J(await kalenderLesen(b)); if (b.was === 'stand') return J(await stand(b)); if (b.was === 'spotify') return J(await spotify(b)); if (b.was === 'titel') return J({ titel: await titel(b.url) });
+    if (b.was === 'yazio') return J(await yazio(b)); if (b.was === 'kalender') return J(await kalenderLesen(b)); if (b.was === 'stand') return J(await stand(b)); if (b.was === 'spotify') return J(await spotify(b)); if (b.was === 'konto') return J(await konto(b)); if (b.was === 'titel') return J({ titel: await titel(b.url) });
     throw new Fehler('Unbekannte Anfrage');
   } catch (e) {
     const bekannt = e instanceof Fehler; if (!bekannt) console.error(e?.name, String(e?.stack || '').split('\n')[1]);
