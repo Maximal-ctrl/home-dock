@@ -206,7 +206,7 @@
   var start0 = HD.startSync, kLast = 0;
   HD.startSync = function (s) {
     start0(s); var all = function () { if (document.hidden) return; cloud(); L.downSync(); if (Date.now() - yLast > 15e3) L.yazioSync(); L.kalSync(); }; all();
-    setInterval(function () { if (!document.hidden) L.downSync(); }, 10000); setInterval(function () { if (!document.hidden) cloud(); }, 45000);
+    var dz = 0; setInterval(function () { if (!document.hidden && !(HD.video && HD.video.on() && ++dz % 6)) L.downSync(); }, 10000); setInterval(function () { if (!document.hidden) cloud(); }, 45000);
     setInterval(function () {
       if (document.hidden || !ses()) return; var h = new Date().getHours(), nacht = h < 6, stopp = /fehlt|login|fremd|fn/.test(yCode), y = nacht || stopp ? 18e5 : L.fast ? 12e4 : 3e5;
       if (Date.now() - yLast > y || (q().length && Date.now() - yLast > 3e4 && !stopp)) L.yazioSync(); if (Date.now() - kLast > (nacht || kStop ? 18e5 : 6e4)) L.kalSync();

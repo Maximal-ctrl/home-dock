@@ -67,7 +67,7 @@
   function ruhig(h) { h.weather_code.forEach(function (c, i) { if (((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) && !(h.precipitation[i] > 0) && h.precipitation_probability[i] < 30) h.weather_code[i] = 3; }); }
   /* Szene hinter der Startseite; liegt nie unter dem Glas, damit alte Geräte flüssig bleiben */
   T.fx = function (on) {
-    var e = $('#fx'); if (!e) return; var k = on && HD.local('wxFx') !== 'aus' && fresh() ? T.kind(W.current.weather_code, W.current.is_day) : ''; if (/^(wolken|teils|sonne)$/.test(k)) k = '';
+    var e = $('#fx'); if (!e) return; var k = on && !HD.lite() && HD.local('wxFx') !== 'aus' && fresh() ? T.kind(W.current.weather_code, W.current.is_day) : ''; if (/^(wolken|teils|sonne)$/.test(k)) k = '';
     if (T.fxt && Date.now() - T.fxt.at < 6e4) k = T.fxt.k;
     if (e.getAttribute('data-k') === k) return; e.setAttribute('data-k', k); e.innerHTML = k ? T.scene(k) : '';
   };

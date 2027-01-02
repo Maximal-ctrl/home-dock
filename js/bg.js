@@ -51,11 +51,12 @@
   B.id = '';
   B.next = function (d) { HD.local('bgSkip', (HD.local('bgSkip') || 0) + (d || 1)); B.draw(); };
   B.draw = function () {
+    if (shown && HD.video && HD.video.on()) return;      /* während ein Video läuft, kein neues Bild laden */
     var mode = HD.local('bgMode') || 'auto', mins = HD.local('bgMin') || 30, slot = Math.floor(Date.now() / 6e4 / mins) + (HD.local('bgSkip') || 0), src, id = '';
     if (mode === 'own' && own.length) src = own[(slot % own.length + own.length) % own.length].src;
     else {
-      var l = B.list(), px = Math.min(2400, Math.ceil(Math.max(screen.width, screen.height) * Math.min(2, window.devicePixelRatio || 1) / 400) * 400);
-      id = l[(slot % l.length + l.length) % l.length]; src = B.url(id, px);
+      var l = B.list(), li = HD.lite(), px = Math.min(li ? 1200 : 2400, Math.ceil(Math.max(screen.width, screen.height) * Math.min(2, window.devicePixelRatio || 1) / 400) * 400);
+      id = l[(slot % l.length + l.length) % l.length]; src = B.url(id, px, li ? 60 : 70);
     }
     if (src === shown) return;
     var im = new Image();

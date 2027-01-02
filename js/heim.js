@@ -187,7 +187,7 @@
   function stil() { return Object.assign({ ak: '#b9f3cf', gt: '22,44,46', gd: 34, bl: 18, ec: 26, dk: 0, fs: 100, nav: 'text' }, HD.local('stil') || {}); }
   H.stil = function () {
     var s = stil(), e = document.documentElement.style; HD.AK = /^#[0-9a-f]{6}$/i.test(s.ak) ? s.ak : '#b9f3cf'; e.setProperty('--ak', HD.AK); e.setProperty('--gl', 'rgba(' + s.gt + ',' + s.gd / 100 + ')'); e.setProperty('--bl', 'blur(' + s.bl + 'px) saturate(165%) brightness(.8)'); e.setProperty('--ec', s.ec + 'px'); e.setProperty('--dk', 'rgba(4,10,9,' + s.dk / 100 + ')');
-    var p = $('#page'); if (p) p.style.zoom = s.fs === 100 ? '' : s.fs / 100; document.body.className = (HD.local('glass') || '') + (s.nav === 'icon' ? ' navi' : '');
+    var p = $('#page'); if (p) p.style.zoom = s.fs === 100 ? '' : s.fs / 100; var c = document.body.classList; c[HD.lite() ? 'add' : 'remove']('lite'); c[s.nav === 'icon' ? 'add' : 'remove']('navi');
   };
   function rg(id, l, a, b, st, v) { return '<label>' + l + '<input type="range" data-s="' + id + '" min="' + a + '" max="' + b + '" step="' + st + '" value="' + v + '"></label>'; }
   A.hstil = function () {

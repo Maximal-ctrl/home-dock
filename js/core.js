@@ -265,9 +265,15 @@
     return '<span class="ring" style="width:' + size + 'px;height:' + size + 'px"><svg width="' + size + '" height="' + size + '" aria-hidden="true"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + track + '" stroke-width="' + sw + '"/>' +
       (p > 0 ? '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-dasharray="' + c * p + ' ' + c + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/>' : '') + '</svg><span class="ring-in">' + (inner || '') + '</span></span>';
   };
-  HD.swUrl = null;
+  /* Schwaches Gerät? Ausdrückliche Wahl, sonst Messung, sonst Schätzung (wenig Speicher, wenige Kerne, altes iOS) */
+  var schwach = (function () {
+    var n = navigator, u = n.userAgent, t = 'ontouchstart' in w || n.maxTouchPoints > 1, ap = /iP(hone|ad|od)|Macintosh/.test(u), v = /Version\/(\d+)/.exec(u) || /OS (\d+)_/.exec(u);
+    return t && (ap ? !v || +v[1] < 15 : n.deviceMemory <= 4 || n.hardwareConcurrency <= 4);
+  })();
+  HD.lite = function () { var g = local.glass; return g !== undefined ? g === 'lite' : schwach || local.glassA === 'lite'; };
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     var base = document.currentScript.src.replace(/js\/core\.js.*$/, '');
-    navigator.serviceWorker.register(base + 'sw.js', { scope: base }).catch(function () { });
+    var hatte = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', function () { if (hatte) HD.neu = 1; hatte = true; });
+    navigator.serviceWorker.register(base + 'sw.js', { scope: base }).then(function (r) { setInterval(function () { r.update().catch(function () { }); }, 36e5); }).catch(function () { });
   }
 })(window);
