@@ -13,34 +13,99 @@
   var STD = { l: ['uhr', 'datum', 'zeile', 'wetter', 'musik', 'timer'], r: ['woche', 'rueck', 'fire', 'fit', 'habits'] };
   var VOR = [
     ['Alles im Blick', STD], ['Kalender', { l: ['uhr', 'datum', 'wetter', 'musik'], r: ['woche', 'aufgaben', 'einkauf'], w: 'liste' }], ['Fitness', { l: ['uhr', 'datum', 'zeile', 'fire'], r: ['form', 'fit', 'aufgabenw', 'habits'] }],
-    ['Minimal', { l: ['uhr', 'datum', 'wetter'], r: [] }], ['Wetter', { l: ['uhr', 'datum', 'wetter'], r: ['tage', 'sonne', 'woche'] }], ['Musik und News', { l: ['uhr', 'datum', 'musik', 'wetter'], r: ['sender', 'news', 'woche'] }], ['Zuhause', { l: ['uhr', 'datum', 'wetter', 'timer'], r: ['geraete', 'solar', 'einkauf', 'notizen'] }]
+    ['Minimal', { l: ['uhr', 'datum', 'wetter'], r: [] }], ['Wetter', { l: ['uhr', 'datum', 'wetter'], r: ['tage', 'sonne', 'woche'] }], ['Musik und News', { l: ['uhr', 'datum', 'musik', 'wetter'], r: ['sender', 'news', 'woche'] }], ['Video', { l: ['uhr', 'datum', 'musik', 'wetter'], r: ['live', 'ytweiter', 'ytneu', 'woche'] }], ['Zuhause', { l: ['uhr', 'datum', 'wetter', 'timer'], r: ['geraete', 'solar', 'einkauf', 'notizen'] }]
   ];
-  function cfg() { var c = HD.local('heim') || {}; return { l: c.l || STD.l, r: c.r || STD.r, w: c.w || 'auto', ab: c.ab || 'heute', u: Object.assign({ s: 'klassisch', g: 100, f: '#ffffff', p: 'l', sek: 0 }, c.u), b: Object.assign({ p: 'ul', d: 1, w: 1, t: 1, m: 1, tm: 1, h: 0, f: 0 }, c.b) }; }
+  function cfg() { var c = HD.local('heim') || {}; return { fr: (c.fr || {})[key()] || null, l: c.l || STD.l, r: c.r || STD.r, w: c.w || 'auto', ab: c.ab || 'heute', u: Object.assign({ s: 'klassisch', g: 100, f: '#ffffff', p: 'l', sek: 0 }, c.u), b: Object.assign({ p: 'ul', d: 1, w: 1, t: 1, m: 1, tm: 1, h: 0, f: 0 }, c.b) }; }
+  /* Freie Anordnung je Bildschirmlage: fr[Lage][Baustein] = { x, w in %, y in px, z Größe, p angeheftet } */
+  function key() { var W = window.innerWidth, h = window.innerHeight; return (W > h ? 'q' : 'h') + (Math.min(W, h) < 600 ? 's' : 'l'); }
+  function putF(f) { var a = Object.assign({}, (HD.local('heim') || {}).fr); if (f) a[key()] = f; else delete a[key()]; put({ fr: a }); }
+  function setF(id, o) { var f = Object.assign({}, cfg().fr); f[id] = Object.assign({}, f[id] || neu(), o); putF(f); }
+  function neu() { return key()[0] === 'q' ? { x: 51, y: 1e5, w: 49, z: 1 } : { x: 0, y: 1e5, w: 100, z: 1 }; }
   function put(p) { HD.local('heim', Object.assign({}, HD.local('heim') || {}, p)); }
   H.cfg = cfg;
   function one(id, col) {
     var w = R[id], h = ''; if (!w) return ''; try { h = w.f(col) || ''; } catch (e) { if (window.console) console.error(id, e); }
-    if (!h && !H.edit) return ''; if (w.p && h && (col === 'r')) h = '<section class="glass card">' + h + '</section>';
-    if (!H.edit) return h;
-    return '<div class="hw" data-w="' + id + '"><div class="hwb"><span>' + w.n + '</span>' + [['up', 'up', 'Nach oben'], ['dn', 'down', 'Nach unten'], ['sw', 'swap', 'Andere Seite'], ['rm', 'x', 'Entfernen']].map(function (b) { return '<button data-a="hw' + b[0] + ':' + id + '" aria-label="' + w.n + ': ' + b[2] + '">' + ic(b[1], 20) + '</button>'; }).join('') + '</div><div class="hwi">' + (h || '<p class="mut">Erscheint, sobald es etwas zu zeigen gibt.</p>') + '</div></div>';
+    if (w.p && h && (col === 'r')) h = '<section class="glass card">' + h + '</section>'; return h;
   }
+  /* Anheften geht nur, wenn in derselben Spalte nichts mitscrollt, sonst läge beim Scrollen Text über Text */
+  function quer(c, id) { var f = c.fr[id]; return c.l.concat(c.r).some(function (k) { var o = c.fr[k] || neu(); return k !== id && R[k] && !o.p && f.x < o.x + o.w - .6 && o.x < f.x + f.w - .6; }); }
+  function frei(c) {
+    var fest = '', rest = '', n = 0; c.l.concat(c.r).forEach(function (id) {
+      if (!R[id]) return; var col = c.l.indexOf(id) > -1 ? 'l' : 'r', f = c.fr[id] || neu(), h = one(id, col), leer = !h; if (leer && !H.edit) return; if (leer) h = '<p class="mut">' + R[id].n + ': erscheint, sobald es etwas zu zeigen gibt.</p>';
+      h = '<div class="bw ' + col + (leer ? ' leer' : '') + (H.edit && selw === id ? ' sel' : '') + '" data-w="' + id + '" data-n="' + n++ + '" style="left:' + f.x + '%;width:' + f.w + '%;top:' + Math.min(f.y, 9000) + 'px"><div class="bi"' + (f.z && f.z !== 1 ? ' style="zoom:' + f.z + '"' : '') + '>' + h + '</div>' + (H.edit ? '<i class="hz" aria-hidden="true"></i>' : '') + '</div>'; if (f.p && !quer(c, id)) fest += h; else rest += h;
+    });
+    return '<div class="pinl">' + fest + '</div>' + rest;
+  }
+  var selw = '', mess = false;
   H.html = function () {
-    var c = cfg(), l = c.l.map(function (x) { return one(x, 'l'); }).join(''), r = c.r.map(function (x) { return one(x, 'r'); }).join('');
-    var bar = H.edit ? '<div class="hed glass">' + btn('hadd', ic('plus', 18) + 'Element') + btn('hvor', 'Vorlagen', 'gh') + btn('huhr', 'Uhr', 'gh') + btn('hstil', 'Farben', 'gh') + btn('hbild', 'Bilder', 'gh') + btn('hfertig', 'Fertig') + '</div>' : '';
-    return bar + '<div class="home' + (r || H.edit ? '' : ' solo') + (H.edit ? ' ed' : '') + ' al-' + c.u.p + '"><div class="l' + (HD.plus.timers().length ? ' tmon' : '') + (HD.musik.cur() ? ' muon' : '') + '">' + l + '</div>' + (r || H.edit ? '<div class="r">' + r + '</div>' : '') + '</div>';
+    var c = cfg(), m = (HD.plus.timers().length ? ' tmon' : '') + (HD.musik.cur() ? ' muon' : '');
+    if (c.fr && !mess) return (H.edit ? leiste(c) : '') + '<div class="home frei' + (H.edit ? ' ed' : '') + ' al-' + c.u.p + m + '">' + frei(c) + '</div>';
+    var w = function (col) { return function (x) { var h = one(x, col); return mess && R[x] ? '<div class="hm" data-w="' + x + '">' + h + '</div>' : h; }; }, l = c.l.map(w('l')).join(''), r = c.r.map(w('r')).join('');
+    return '<div class="home' + (r ? '' : ' solo') + ' al-' + c.u.p + '"><div class="l' + m + '">' + l + '</div>' + (r ? '<div class="r">' + r + '</div>' : '') + '</div>';
   };
-  function move(id, f) { var c = cfg(), l = c.l.slice(), r = c.r.slice(); f(l.indexOf(id) > -1 ? l : r, l, r); put({ l: l, r: r }); U().draw(); }
-  A.hwup = function (id) { move(id, function (a) { var i = a.indexOf(id); if (i > 0) { a.splice(i, 1); a.splice(i - 1, 0, id); } }); };
-  A.hwdn = function (id) { move(id, function (a) { var i = a.indexOf(id); if (i > -1 && i < a.length - 1) { a.splice(i, 1); a.splice(i + 1, 0, id); } }); };
-  A.hwsw = function (id) { move(id, function (a, l, r) { a.splice(a.indexOf(id), 1); (a === l ? r : l).push(id); }); };
-  A.hwrm = function (id) { move(id, function (a) { a.splice(a.indexOf(id), 1); }); };
+  function leiste(c) {
+    var f = selw && (c.fr[selw] || neu()), w = R[selw]; return '<div class="hed glass">' + (w ? '<b>' + w.n + '</b>' + btn('hwz:-1', ic('minus', 18), 'gh') + btn('hwz:1', ic('plus', 18), 'gh') + btn('hwp', ic('pin', 18) + (f.p ? 'Lösen' : 'Anheften'), 'gh') + (w.p ? btn('hwsw', 'Glas', 'gh') : '') + btn('hwrm', ic('trash', 18), 'gh') + btn('hwok', 'OK') : btn('hadd', ic('plus', 18) + 'Element') + btn('hvor', 'Vorlagen', 'gh') + btn('huhr', 'Uhr', 'gh') + btn('hstil', 'Farben', 'gh') + btn('hbild', 'Bilder', 'gh') + btn('hfertig', 'Fertig')) + '</div>';
+  }
+  /* Nichts überdeckt sich: Wird ein Element höher, rückt das darunter nach. first hat Vorrang (das gerade gezogene) */
+  H.lay = function (first) {
+    var hm = $('.home.frei'), c, end = 0; document.body.classList[H.edit ? 'add' : 'remove']('edt'); ohr(!!H.edit); if (!hm) return null; c = cfg().fr; if (!c) return null; var all = [].map.call(hm.querySelectorAll('.bw'), function (e) { var id = e.getAttribute('data-w'), f = zug && zug.id === id ? zug : c[id] || neu(); return { e: e, id: id, n: +e.getAttribute('data-n'), x: f.x, w: f.w, y: f.y, p: !!f.p, h: e.offsetHeight, leer: e.classList.contains('leer') }; });
+    (function () {
+      var l = all.filter(function (i) { return !i.leer; }).sort(function (a, b) { return a.id === first ? -1 : b.id === first ? 1 : a.y - b.y || a.n - b.n; }), ok = [];
+      l.forEach(function (i) { var k = 0, hit; if (i.y >= 9e4) i.y = ok.reduce(function (m, o) { return Math.max(m, o.y + o.h); }, 0); do { hit = ok.filter(function (o) { return i.x < o.x + o.w - .6 && o.x < i.x + i.w - .6 && i.y < o.y + o.h - 2 && o.y < i.y + i.h - 2; })[0]; if (hit) i.y = hit.y + hit.h; } while (hit && ++k < 60); ok.push(i); i.e.style.top = Math.round(i.y) + 'px'; end = Math.max(end, i.y + i.h); });
+    })();
+    /* Leere zeigen sich nur beim Anordnen, gesammelt ganz unten */
+    all.forEach(function (i) { if (i.leer && !(zug && zug.id === i.id)) { i.e.style.left = 0; i.e.style.width = '100%'; i.e.style.top = Math.round(end + 14) + 'px'; end += i.h + 14; } });
+    hm.style.height = Math.round(end) + 'px'; var pl = hm.querySelector('.pinl'), pe = all.reduce(function (m, i) { return i.p && !i.leer ? Math.max(m, i.y + i.h) : m; }, 0); pl.style.position = pe > window.innerHeight - 40 ? 'relative' : ''; return all;
+  };
+  /* Beim ersten Mal die jetzige Aufteilung übernehmen, damit nichts springt */
+  function start() {
+    if (cfg().fr) return; mess = true; U().draw(); $('#page').scrollTop = 0; var hm = $('.home'), b = hm.getBoundingClientRect(), W = b.width, z = W / hm.offsetWidth || 1, f = {}, q = key()[0] === 'q';
+    [].forEach.call(hm.querySelectorAll('.hm'), function (e) { var r = e.getBoundingClientRect(); f[e.getAttribute('data-w')] = { x: Math.round((r.left - b.left) / W * 1000) / 10, y: Math.max(0, Math.round((r.top - b.top) / z)), w: Math.round(r.width / W * 1000) / 10, z: 1, p: q && e.parentNode.classList.contains('l') ? 1 : 0 }; });
+    mess = false; putF(f);
+  }
+  function listen(f) { var c = cfg(), l = c.l.slice(), r = c.r.slice(); f(l, r); put({ l: l, r: r }); }
+  A.hwz = function (d) { var f = cfg().fr[selw] || neu(); setF(selw, { z: Math.max(.5, Math.min(2, Math.round(((f.z || 1) + d * .1) * 10) / 10)) }); U().draw(); };
+  A.hwp = function () { var f = cfg().fr[selw] || neu(); setF(selw, { p: f.p ? 0 : 1, y: f.p ? f.y : Math.min(f.y, Math.max(0, window.innerHeight - 220)) }); U().draw(); HD.toast(f.p ? 'Scrollt wieder mit' : quer(cfg(), selw) ? 'Bleibt stehen, sobald darüber und darunter nichts mehr mitscrollt' : 'Bleibt beim Scrollen stehen'); };
+  A.hwsw = function () { var id = selw; listen(function (l, r) { var i = l.indexOf(id); if (i > -1) { l.splice(i, 1); r.push(id); } else { r.splice(r.indexOf(id), 1); l.push(id); } }); U().draw(); };
+  A.hwrm = function () { var id = selw, f = Object.assign({}, cfg().fr); selw = ''; delete f[id]; putF(f); listen(function (l, r) { [l, r].forEach(function (a) { var i = a.indexOf(id); if (i > -1) a.splice(i, 1); }); }); U().draw(); };
+  A.hwok = function () { selw = ''; U().draw(); };
+  A.hfrei = function () { putF(null); H.edit = false; selw = ''; if (U().cur()) U().close(); else U().draw(); HD.toast('Wieder in zwei Spalten geordnet'); };
+
+  /* Ziehen mit Finger oder Maus: markiertes Element sofort, sonst kurz halten. Ecke unten rechts ändert die Breite */
+  var zug = null, hold = 0, roll = 0, von = null;
+  function pt(e) { return e.touches && e.touches[0] || e; }
+  function near(v, l, d) { var b = v; l.forEach(function (x) { if (Math.abs(x - v) < d) { d = Math.abs(x - v); b = x; } }); return b; }
+  function greif(w, q, breit) {
+    var hm = $('.home.frei'), id = w.getAttribute('data-w'), f = cfg().fr[id] || neu(); H.lay(); zug = Object.assign({}, f, { id: id, y: parseFloat(w.style.top) || 0, e: w, sx: q.clientX, sy: q.clientY + $('#page').scrollTop, W: hm.getBoundingClientRect().width, br: breit }); zug.x0 = zug.x; zug.y0 = zug.y; zug.w0 = zug.w; zug.q = q; if (zug.p) zug.sy = q.clientY;
+    if (selw !== id) { selw = id; [].forEach.call(hm.querySelectorAll('.sel'), function (e) { e.classList.remove('sel'); }); w.classList.add('sel'); } w.classList.add('zug'); clearInterval(roll); roll = setInterval(function () { if (!zug || zug.p || zug.br) return; var p = $('#page'), y = zug.q.clientY, d = y < 50 ? -9 : y > window.innerHeight - 100 ? 9 : 0; if (d) { p.scrollTop += d; zieh(zug.q); } }, 30);
+  }
+  function zieh(q) {
+    zug.q = q; var fs = stil().fs / 100, dx = (q.clientX - zug.sx) / zug.W * 100, dy = (q.clientY + (zug.p ? 0 : $('#page').scrollTop) - zug.sy) / fs, o = cfg().fr, k = Object.keys(o).filter(function (i) { return i !== zug.id; }), xs = [0, 50, 100]; k.forEach(function (i) { xs.push(o[i].x, o[i].x + o[i].w); });
+    if (zug.br) zug.w = Math.max(18, Math.min(100 - zug.x, near(zug.x + zug.w0 + dx, xs, 1.6) - zug.x));
+    else { var x = Math.max(0, Math.min(100 - zug.w, zug.x0 + dx)), a = near(x, xs.concat([50 - zug.w / 2]), 1.6), b = near(x + zug.w, xs, 1.6) - zug.w; zug.x = Math.max(0, Math.min(100 - zug.w, a !== x ? a : b)); zug.y = Math.max(0, zug.y0 + dy); }
+    zug.x = Math.round(zug.x * 10) / 10; zug.w = Math.round(zug.w * 10) / 10; zug.e.style.left = zug.x + '%'; zug.e.style.width = zug.w + '%'; H.lay(zug.id);
+  }
+  function los() { clearTimeout(hold); von = null; if (!zug) return; clearInterval(roll); var id = zug.id, all = H.lay(id), f = Object.assign({}, cfg().fr); all.forEach(function (i) { if (i.leer && i.id !== id) return; f[i.id] = Object.assign({}, f[i.id] || neu(), { y: Math.round(i.y) }); }); f[id].x = zug.x; f[id].w = zug.w; zug.e.classList.remove('zug'); zug = null; putF(f); U().draw(); }
+  function runter(e) {
+    if (!H.edit || !U() || U().cur() || !e.target.closest || e.touches && e.touches.length > 1) return; var w = e.target.closest('.home.frei.ed .bw'), q = pt(e), br; if (!w) return; if (w.classList.contains('leer')) { if (!e.touches) { selw = w.getAttribute('data-w'); U().draw(); } return; } br = e.target.classList.contains('hz');
+    if (br || !e.touches || selw === w.getAttribute('data-w')) { if (e.button) return; e.preventDefault(); return greif(w, q, br); }
+    von = { x: q.clientX, y: q.clientY, w: w }; clearTimeout(hold); hold = setTimeout(function () { if (von) { von = null; greif(w, q); } }, 220);
+  }
+  document.addEventListener('mousedown', runter);
+  /* Die bremsenden Zuhörer hängen nur während des Anordnens, sonst ruckelt das Scrollen auf alten Geräten */
+  var hoert = false;
+  function ohr(on) { if (hoert === on) return; hoert = on; var f = on ? 'addEventListener' : 'removeEventListener'; document[f]('touchstart', runter, { passive: false }); document[f]('touchmove', weg, { passive: false }); }
+  function weg(e) { var q = pt(e); if (zug) { e.preventDefault(); zieh({ clientX: q.clientX, clientY: q.clientY }); } else if (von && Math.abs(q.clientX - von.x) + Math.abs(q.clientY - von.y) > 9) { clearTimeout(hold); von = null; } }
+  document.addEventListener('mousemove', weg); document.addEventListener('mouseup', los); document.addEventListener('touchcancel', los);
+  document.addEventListener('touchend', function () { if (von && !zug) { clearTimeout(hold); selw = von.w.getAttribute('data-w'); von = null; U().draw(); } else los(); });
+  window.addEventListener('resize', function () { setTimeout(function () { if (!U() || U().tab() !== 'home' || U().cur() || U().framed()) return; if (H.edit) start(); U().draw(); }, 80); });
   A.hedit = A.hedit || null; delete A.hedit;
-  A.hgest = function () { if (U().cur()) U().close(); H.edit = true; U().go('home'); H.edit = true; U().draw(); };
-  A.hfertig = function () { H.edit = false; U().draw(); };
-  A.hadd = function () { var c = cfg(), da = c.l.concat(c.r), l = Object.keys(R).filter(function (k) { return da.indexOf(k) < 0; }); show('hadd', 'Element hinzufügen', '<p>Antippen setzt das Element rechts unten ein. Dort kannst du es verschieben.</p>' + l.map(function (k) { return '<button class="li" data-a="haddx:' + k + '"><span>' + R[k].n + '</span><small>' + (R[k].i || '') + '</small></button>'; }).join('') || '<p>Alle Elemente sind schon da.</p>'); };
-  A.haddx = function (k) { var c = cfg(); if (c.l.concat(c.r).indexOf(k) < 0) put(R[k].links ? { l: c.l.concat([k]) } : { r: c.r.concat([k]) }); H.edit = true; U().close(); };
-  A.hvor = function () { show('hvor', 'Vorlagen', '<p>Eine Vorlage ersetzt die jetzige Anordnung. Uhr, Farben und Bilder bleiben.</p>' + VOR.map(function (v, i) { return '<button class="li" data-a="hvorx:' + i + '"><span>' + v[0] + '</span><small>' + v[1].l.concat(v[1].r).length + ' Elemente</small></button>'; }).join('') + '<h3>Auf andere Geräte mitnehmen</h3><div class="btns">' + btn('hsich', 'Dieses Design sichern', 'gh') + (HD.get('meta', 'heim') ? btn('hhol', 'Gesichertes laden', 'gh') : '') + '</div>'); };
-  A.hvorx = function (i) { var v = VOR[i][1]; put({ l: v.l.slice(), r: v.r.slice(), w: v.w || 'auto' }); U().close(); };
+  A.hgest = function () { if (U().cur()) U().close(); selw = ''; H.edit = false; U().go('home'); start(); H.edit = true; U().draw(); if (!HD.local('zugTipp')) { HD.local('zugTipp', 1); HD.toast('Halten und ziehen. Die Ecke unten rechts ändert die Breite.'); } };
+  A.hfertig = function () { H.edit = false; selw = ''; U().draw(); };
+  A.hadd = function () { var c = cfg(), da = c.l.concat(c.r), l = Object.keys(R).filter(function (k) { return da.indexOf(k) < 0; }); show('hadd', 'Element hinzufügen', '<p>Antippen setzt das Element unten ein. Zieh es dann dorthin, wo du es haben willst.</p>' + l.map(function (k) { return '<button class="li" data-a="haddx:' + k + '"><span>' + R[k].n + '</span><small>' + (R[k].i || '') + '</small></button>'; }).join('') || '<p>Alle Elemente sind schon da.</p>'); };
+  A.haddx = function (k) { var c = cfg(); if (c.l.concat(c.r).indexOf(k) < 0) put(R[k].links ? { l: c.l.concat([k]) } : { r: c.r.concat([k]) }); U().close(); A.hgest(); selw = k; U().draw(); var e = $('.bw.sel'); if (e && e.scrollIntoView) e.scrollIntoView(false); };
+  A.hvor = function () { show('hvor', 'Vorlagen', '<p>Eine Vorlage ersetzt die jetzige Anordnung. Uhr, Farben und Bilder bleiben.</p>' + VOR.map(function (v, i) { return '<button class="li" data-a="hvorx:' + i + '"><span>' + v[0] + '</span><small>' + v[1].l.concat(v[1].r).length + ' Elemente</small></button>'; }).join('') + (cfg().fr ? '<div class="btns">' + btn('hfrei', 'Zurück zu zwei Spalten', 'gh') + '</div>' : '') + '<h3>Auf andere Geräte mitnehmen</h3><div class="btns">' + btn('hsich', 'Dieses Design sichern', 'gh') + (HD.get('meta', 'heim') ? btn('hhol', 'Gesichertes laden', 'gh') : '') + '</div>'); };
+  A.hvorx = function (i) { var v = VOR[i][1]; put({ l: v.l.slice(), r: v.r.slice(), w: v.w || 'auto', fr: null }); selw = ''; U().close(); if (H.edit) A.hgest(); };
   A.hsich = function () { HD.put('meta', 'heim', { heim: HD.local('heim') || {}, stil: HD.local('stil') || {} }); HD.toast('Gesichert. Auf dem anderen Gerät unter Vorlagen laden.'); A.hvor(); };
   A.hhol = function () { var m = HD.get('meta', 'heim'); if (!m) return; HD.local('heim', m.heim || {}); HD.local('stil', m.stil || {}); H.stil(); U().close(); HD.toast('Design übernommen'); };
 
@@ -59,7 +124,7 @@
   };
   function clockCss(u) { return 'font-size:' + (u.g / 100).toFixed(2) + 'em;color:' + (/^#[0-9a-f]{6}$/i.test(u.f) ? u.f : '#fff'); }
   function clockBox(u, id, a) { return '<div class="clock ck-' + (UHR[u.s] ? u.s : 'klassisch') + '"' + (id ? ' id="' + id + '"' : '') + (a ? ' data-a="' + a + '" aria-label="Bilderrahmen öffnen"' : '') + '><div style="' + clockCss(u) + '">' + H.clock(u) + '</div></div>'; }
-  H.tick = function () { var c = cfg().u; if (!c.sek) return; [].forEach.call(document.querySelectorAll('#clk>div,#frame .clock>div,#uv>div>div'), function (e) { e.innerHTML = H.clock(U().cur() === 'huhr' ? cfg().u : c); }); };
+  H.tick = function () { if (!zug && U().tab() === 'home') H.lay(); var c = cfg().u; if (!c.sek) return; [].forEach.call(document.querySelectorAll('#clk>div,#frame .clock>div,#uv>div>div'), function (e) { e.innerHTML = H.clock(U().cur() === 'huhr' ? cfg().u : c); }); };
   var FAR = ['#ffffff', '#ffe9b8', '#ffd45e', '#ffb38a', '#ffb3c7', '#d9c2ff', '#a9d8ff', '#b9f3cf', '#17322b'];
   A.huhr = function () {
     var u = cfg().u; show('huhr', 'Uhr gestalten', '<div class="uv" id="uv">' + clockBox(u) + '</div><h3>Stil</h3><div class="chips">' + Object.keys(UHR).map(function (k) { return chip('hu:s:' + k, UHR[k], u.s === k); }).join('') + '</div><h3>Farbe</h3><div class="far">' + FAR.map(function (f) { return '<button data-a="hu:f:' + f + '" class="' + (u.f === f ? 'on' : '') + '" style="background:' + f + '" aria-label="Farbe ' + f + '"></button>'; }).join('') + '</div><label style="margin-top:16px">Größe<input type="range" id="hu-g" min="50" max="150" step="5" value="' + u.g + '"></label><h3>Ausrichtung</h3><div class="chips">' + [['l', 'Links'], ['m', 'Mitte'], ['r', 'Rechts']].map(function (p) { return chip('hu:p:' + p[0], p[1], u.p === p[0]); }).join('') + '</div><h3>Sekunden</h3><div class="chips">' + chip('hu:sek:0', 'Aus', !u.sek) + chip('hu:sek:1', 'An', u.sek) + '</div><div class="btns">' + btn('close', 'Fertig') + '</div>');
@@ -150,8 +215,8 @@
   /* ================= Kalenderansicht wählen, Übersicht ================= */
   A.hkal = function () { var c = cfg(); show('hkal', 'Wochenkalender', '<h3>Ansicht</h3><div class="chips">' + [['auto', 'Automatisch'], ['leiste', 'Leiste'], ['liste', 'Liste'], ['raster', 'Sieben Spalten']].map(function (x) { return chip('hk:w:' + x[0], x[1], c.w === x[0]); }).join('') + '</div><h3>Woche beginnt</h3><div class="chips">' + chip('hk:ab:heute', 'Heute', c.ab !== 'mo') + chip('hk:ab:mo', 'Montag', c.ab === 'mo') + '</div><div class="btns">' + btn('close', 'Fertig') + '</div>'); };
   A.hk = function (x) { var i = x.indexOf(':'), o = {}; o[x.slice(0, i)] = x.slice(i + 1); put(o); A.hkal(); };
-  A.design = function () { show('design', 'Aussehen', [['hgest', 'Startseite anordnen', 'Verschieben, hinzufügen, entfernen'], ['hvor', 'Vorlagen', VOR.length + ' fertige Startseiten'], ['huhr', 'Uhr', UHR[cfg().u.s]], ['hbild', 'Hintergrundbilder', HD.bg.count() + ' Naturfotos'], ['hstil', 'Farben und Glas', 'Akzent, Ecken, Größe'], ['hkal', 'Wochenkalender', 'Leiste, Liste, Spalten'], ['hrahm', 'Bilderrahmen', 'Sperrbildschirm'], ['hleiste', 'Bereiche unten', 'Reihenfolge und Auswahl']].map(function (x) { return '<button class="li" data-a="' + x[0] + '"><span>' + x[1] + '</span><small>' + x[2] + '</small></button>'; }).join('')); };
-  H.tabs = function (T) { var o = HD.local('tabs'); if (!o) return T.filter(function (t) { return t[0] !== 'smart' || HD.local('haUrl'); }); var l = o.map(function (k) { return T.filter(function (t) { return t[0] === k; })[0]; }).filter(Boolean); return l.length ? l : T; };
+  A.design = function () { show('design', 'Aussehen', [['hgest', 'Startseite anordnen', 'Frei verschieben, Größe ändern'], ['hvor', 'Vorlagen', VOR.length + ' fertige Startseiten'], ['huhr', 'Uhr', UHR[cfg().u.s]], ['hbild', 'Hintergrundbilder', HD.bg.count() + ' Naturfotos'], ['hstil', 'Farben und Glas', 'Akzent, Ecken, Größe'], ['hkal', 'Wochenkalender', 'Leiste, Liste, Spalten'], ['hrahm', 'Bilderrahmen', 'Sperrbildschirm'], ['hleiste', 'Bereiche unten', 'Reihenfolge und Auswahl']].map(function (x) { return '<button class="li" data-a="' + x[0] + '"><span>' + x[1] + '</span><small>' + x[2] + '</small></button>'; }).join('')); };
+  H.tabs = function (T) { var o = HD.local('tabs'); if (o && !HD.local('tabsV')) { HD.local('tabsV', 1); if (o.indexOf('video') < 0) { o = o.slice(); o.splice(Math.min(2, o.length), 0, 'video'); HD.local('tabs', o); } } if (!o) return T.filter(function (t) { return t[0] !== 'smart' || HD.local('haUrl'); }); var l = o.map(function (k) { return T.filter(function (t) { return t[0] === k; })[0]; }).filter(Boolean); return l.length ? l : T; };
   A.hleiste = function () { var T = U().TABS, l = H.tabs(T).map(function (t) { return t[0]; }); show('hleiste', 'Bereiche unten', T.slice().sort(function (a, b) { var x = l.indexOf(a[0]), y = l.indexOf(b[0]); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); }).map(function (t) { var on = l.indexOf(t[0]) > -1; return '<div class="row li"><span>' + t[2] + '</span>' + (on ? '<button class="xb" data-a="hlu:' + t[0] + '" aria-label="' + t[2] + ' nach vorn">' + ic('up', 20) + '</button>' : '') + (t[0] === 'home' || t[0] === 'apps' ? '<small>immer da</small>' : btn('hlt:' + t[0], on ? 'An' : 'Aus', (on ? '' : 'gh ') + 'sm')) + '</div>'; }).join('') + '<div class="btns">' + btn('hlweg', 'Zurücksetzen', 'gh') + btn('close', 'Fertig') + '</div>'); };
   function tl() { return H.tabs(U().TABS).map(function (t) { return t[0]; }); }
   A.hlt = function (k) { var l = tl(), i = l.indexOf(k); if (i > -1) l.splice(i, 1); else l.splice(Math.max(1, l.length - 1), 0, k); HD.local('tabs', l); A.hleiste(); };
@@ -175,6 +240,6 @@
   document.addEventListener('change', function (e) { var t = e.target; if (t.id === 'hb-m') { if (t.value === 'fix') { if (!HD.local('bgFix') && !HD.bg.id) return; if (HD.bg.id) HD.local('bgFix', HD.bg.id); } if (t.value === 'cats' && !(HD.local('bgCats') || []).length) { HD.toast('Hake unten die Motive an'); } HD.local('bgMode', t.value); HD.bg.draw(); A.hbild(); } if (t.id === 'hb-t') { HD.local('bgMin', +t.value); HD.bg.draw(); } });
 
   /* Lange auf die Startseite drücken: gestalten */
-  var lp = 0, lx, ly; document.addEventListener('touchstart', function (e) { clearTimeout(lp); if (H.edit || !U() || U().cur() || U().framed() || !e.target.closest || !e.target.closest('.home .l') || e.touches.length > 1) return; lx = e.touches[0].clientX; ly = e.touches[0].clientY; lp = setTimeout(function () { H.lang = Date.now(); A.hgest(); }, 700); }, { passive: true });
+  var lp = 0, lx, ly; document.addEventListener('touchstart', function (e) { clearTimeout(lp); if (H.edit || !U() || U().cur() || U().framed() || !e.target.closest || !e.target.closest('.home') || e.touches.length > 1) return; lx = e.touches[0].clientX; ly = e.touches[0].clientY; lp = setTimeout(function () { H.lang = Date.now(); A.hgest(); }, 700); }, { passive: true });
   document.addEventListener('touchmove', function (e) { if (Math.abs(e.touches[0].clientX - lx) + Math.abs(e.touches[0].clientY - ly) > 12) clearTimeout(lp); }, { passive: true }); document.addEventListener('touchend', function () { clearTimeout(lp); }, { passive: true });
 })();

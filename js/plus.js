@@ -148,7 +148,7 @@
     alarms().forEach(function (a) {
       if (!a.on || ring) return; var due;
       if (a.snz) due = a.snz; else { if (a.last === day || (a.days && a.days.length && a.days.indexOf(HD.wd(day)) < 0)) due = 0; else { due = HD.date(day); due.setHours(+a.t.slice(0, 2), +a.t.slice(3), 0, 0); due = +due; } }
-      if (due && now >= due && now - due < 12e4) { ring = { id: a.id, at: now, beep: 0, rd: a.rd }; if (a.rd) HD.musik.play(a.rd).catch(function () { }); if (U().framed()) U().frame(false); var r = $('#ring'); r.innerHTML = '<div class="clock">' + a.t + '</div><p>' + esc(a.n || 'Guten Morgen') + '</p>' + btn('alsnz', 'Schlummern') + btn('alstop', 'Aufstehen', 'gh'); r.hidden = false; dawn(1); if (a.ha) HA.call('light', 'turn_on', a.ha, { brightness_pct: 100 }); return; }
+      if (due && now >= due && now - due < 12e4) { ring = { id: a.id, at: now, beep: 0, rd: a.rd }; if (HD.video.cur()) { HD.video.close(); } if (a.rd) HD.musik.play(a.rd).catch(function () { }); if (U().framed()) U().frame(false); var r = $('#ring'); r.innerHTML = '<div class="clock">' + a.t + '</div><p>' + esc(a.n || 'Guten Morgen') + '</p>' + btn('alsnz', 'Schlummern') + btn('alstop', 'Aufstehen', 'gh'); r.hidden = false; dawn(1); if (a.ha) HA.call('light', 'turn_on', a.ha, { brightness_pct: 100 }); return; }
       var n = a.snz ? 0 : when(a), left = n - now; if (n && a.light && left > 0 && left < a.light * 6e4) { var p = 1 - left / (a.light * 6e4); light = Math.max(light, p); if (a.ha) { var st = Math.max(1, Math.round(p * 20) * 5); if (st !== haStep) { haStep = st; HA.call('light', 'turn_on', a.ha, { brightness_pct: st }); } } }
     });
     if (!ring && (light || X.dawning)) dawn(light * 0.85);

@@ -38,12 +38,16 @@
   function call(a, x) { U().run(a, x); }
   function seite(t) { if (U().cur()) U().close(); U().go(t); }
   function events(d) { var l = HD.eventsOn(d); return l.length ? cap(tag(d)) + (l.length === 1 ? ' steht an: ' : ' stehen ' + l.length + ' Termine an: ') + l.slice(0, 6).map(function (e) { return (e.time ? e.time + ' Uhr ' : '') + e.t; }).join(', ') + '.' : cap(tag(d)) + ' steht nichts im Kalender.'; }
-  var TAB = [['musik', /musik|radio|spotify/], ['news', /nachrichten|tagesschau|news/], ['fit', /fitness|sport/], ['habits', /habit|gewohnheit/], ['plan', /kalender|termine|einkaufsliste|aufgaben|planer/], ['smart', /smart ?home|geräte/], ['apps', /apps|mehr/], ['home', /start(seite|bildschirm)?|zurück|home|hauptseite/]];
+  var TAB = [['video', /video|youtube|twitch|fernseh/], ['musik', /musik|radio|spotify/], ['news', /nachrichten|tagesschau|news/], ['fit', /fitness|sport/], ['habits', /habit|gewohnheit/], ['plan', /kalender|termine|einkaufsliste|aufgaben|planer/], ['smart', /smart ?home|geräte/], ['apps', /apps|mehr/], ['home', /start(seite|bildschirm)?|zurück|home|hauptseite/]];
 
   /* Jede Regel: Muster, Funktion → Antwort (Text) oder null. w: verändert Daten oder Geräte */
   var R = [
-    { r: /(^|\s)(stopp?|sei still|ruhe|halt|musik aus|radio aus|ausmachen)\b|mach.*(musik|radio).* aus|(musik|radio) (stopp|aus|beenden)/, f: function () { U().stopSnd(); return HD.musik.stop() ? 'Ist aus.' : 'Es läuft gerade nichts.'; } },
-    { r: /\bpause\b|pausier/, n: /timer|wecker/, f: function () { HD.musik.stop(); return 'Pausiert.'; } },
+    { r: /(^|\s)(stopp?|sei still|ruhe|halt|musik aus|radio aus|ausmachen)\b|mach.*(musik|radio).* aus|(musik|radio) (stopp|aus|beenden)/, f: function () { U().stopSnd(); var v = HD.video.close(); return HD.musik.stop() || v ? 'Ist aus.' : 'Es läuft gerade nichts.'; } },
+    { r: /\bpause\b|pausier/, n: /timer|wecker/, f: function () { HD.video.pause(); HD.musik.stop(); return 'Pausiert.'; } },
+    { r: /video.*(aus|stopp|schließ|beend)|(schließ|beend).*(video|stream)|(stream|twitch|youtube) aus/, f: function () { return HD.video.close() ? 'Ist aus.' : 'Es läuft kein Video.'; } },
+    { r: /video.*weiter|weiter.*(schauen|gucken)|nächstes video/, f: function (t) { return (/nächst/.test(t) ? HD.video.next(1) : HD.video.resume()) ? '' : 'Da ist gerade nichts.'; } },
+    { r: /twitch|live ?stream|\bstream\b/, f: function (t) { return HD.video.say.tw(t.replace(/\b(bitte|mal|öffne|zeige?|spiele?|starte|schaue?|guck|mach|an|den|die|das|auf|bei|von|vom|mir|livestream|live|stream|twitch|kanal|jetzt)\b/g, ' ').replace(/öffne/g, ' ').replace(/\s+/g, ' ').trim()); } },
+    { r: /youtube|\bvideos?\b/, f: function (t) { return HD.video.say.yt(t.replace(/\b(bitte|mal|zeige?|spiele?|starte|suche?|finde|schaue?|guck|mach|an|ab|den|die|das|ein|auf|bei|von|vom|mir|nach|youtube|videos?|jetzt|über|zu|zum)\b/g, ' ').replace(/öffne|über/g, ' ').replace(/\s+/g, ' ').trim(), /spiel|starte|mach/.test(t)); } },
     { r: /(nächste[rsn]?|anderer|weiter) (sender|lied|song|titel)|überspring/, f: function () { HD.musik.next(1); return 'Weiter.'; } },
     { r: /(vorherige[rsn]?|letzte[rsn]?) (sender|lied|song|titel)/, f: function () { HD.musik.next(-1); return 'Zurück.'; } },
     { r: /(welche[rs]?|was für ein|was) (lied|song|titel|läuft|musik)|wie heißt das lied/, f: function () { var c = HD.musik.cur(); return c && c.on ? (c.st && c.t === c.st.n ? 'Du hörst ' + c.t + '. Den Titel verrät der Sender nicht.' : c.t + (c.a ? ', ' + c.a : '') + '.') : 'Gerade läuft nichts.'; } },

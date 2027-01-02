@@ -43,7 +43,7 @@
   function again() { var my = rn; if (retry++ >= 4) return fail(my.n + ' ist gerade nicht erreichbar'); my.ok = 0; refresh(1); setTimeout(function () { if (rn !== my) return; au.src = my.url; var p = au.play(); if (p && p.catch) p.catch(function () { }); }, 1200 * retry); }
   function rplay(s) {
     if (rn && rn.url === s.url) return rstop();
-    U().stopSnd(); if (sp.now && sp.now.on) A.spc('pause');
+    U().stopSnd(); if (HD.video) HD.video.pause(); if (sp.now && sp.now.on) A.spc('pause');
     mk();
     retry = 0; var my = rn = { n: s.n, url: s.url, f: s.f, rd: s.rd, c: s.c, t: '' }; HD.local('rl', { n: s.n, url: s.url, f: s.f, rd: s.rd, c: s.c }); HD.local('rh', [{ n: s.n, url: s.url, f: s.f, c: s.c }].concat((HD.local('rh') || []).filter(function (x) { return x.url !== s.url; })).slice(0, 8)); HD.local('mq', 'radio'); au.src = s.url; var p = au.play();
     if (p && p.catch) p.catch(function (e) { if (rn !== my || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { rn = null; HD.toast('Tippe einmal auf Abspielen, dann darf der Ton an'); refresh(1); } else if (!au.error) again(); });

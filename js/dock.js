@@ -3,7 +3,7 @@
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); }, esc = HD.esc, ic = HD.icon, nf = HD.nf;
   var page = $('#page'), sheet = $('#sheet'), tab = 'home', cur = null, edit = false, sub = '';
-  var TABS = [['home', 'home', 'Start'], ['musik', 'note2', 'Musik'], ['news', 'news', 'News'], ['fit', 'dumbbell', 'Fitness'], ['habits', 'check', 'Habits'], ['plan', 'cal', 'Kalender'], ['smart', 'lamp', 'Zuhause'], ['apps', 'grid', 'Apps']];
+  var TABS = [['home', 'home', 'Start'], ['musik', 'note2', 'Musik'], ['video', 'video', 'Video'], ['news', 'news', 'News'], ['fit', 'dumbbell', 'Fitness'], ['habits', 'check', 'Habits'], ['plan', 'cal', 'Kalender'], ['smart', 'lamp', 'Zuhause'], ['apps', 'grid', 'Apps']];
 
   var bg = HD.bg.draw;
 
@@ -36,7 +36,7 @@
 
   /* ---------- Seiten ---------- */
   var P = {
-    home: function () { return HD.heim.html(); }, musik: function () { return HD.musik.page(); }, news: function () { return HD.news.page(); },
+    home: function () { return HD.heim.html(); }, musik: function () { return HD.musik.page(); }, news: function () { return HD.news.page(); }, video: function () { return HD.video.page(); },
     fit: function () {
       var links = (HD.link.yazio() ? ext(HD.link.YAZIO, 'pill gh', ic('fork', 18) + 'Yazio') : '<button class="pill gh" data-a="yazio">' + ic('fork', 18) + 'Yazio</button>') + ext(HD.link.DOWNAPP, 'pill gh', ic('dumbbell', 18) + 'Down') + '<a class="pill" href="fit/index.html">Coach</a>';
       if (!FE.prof() || !FE.plan()) return '<div class="head"><h1>Fitness</h1>' + links + '</div><div class="cols"><div>' + HD.fire.card('glass card') + '<section class="glass card">' + setupFit() + '</section></div><div><section class="glass card">' + rings() + '</section>' + yzCard(FE.intake(HD.day()), goalOf()) + '</div></div>';
@@ -169,10 +169,11 @@
     dq = 0; var h = P[tab](), n; if (h !== last || !page.firstChild) { var y = page.scrollTop; if (lastTab === tab && page.firstChild) patch(h); else page.innerHTML = h; last = h; lastTab = tab; page.scrollTop = y; }
     HD.wetter.fx(tab === 'home');
     n = HD.heim.tabs(TABS).map(function (t) { return '<button data-a="tab:' + t[0] + '"' + (t[0] === tab ? ' class="on" aria-current="page"' : '') + ' aria-label="' + t[2] + '">' + ic(t[1], 23) + '<span>' + t[2] + '</span></button>'; }).join(''); if (n !== lastNav) $('#nav').innerHTML = lastNav = n;
+    HD.heim.lay();
   }
   /* mehrere Änderungen kurz hintereinander: ein Aufbau */
   function soon() { if (!dq) dq = 1, setTimeout(function () { if (dq) draw(); }, 30); }
-  function go(t) { tab = t; if (t !== 'home') HD.heim.edit = false; HD.link.fast = t === 'fit' || t === 'home'; if (HD.link.fast) HD.link.soonYazio(); edit = false; page.style.animation = 'none'; void page.offsetWidth; page.style.animation = ''; page.scrollTop = 0; draw(); mess(); }
+  function go(t) { tab = t; if (t !== 'home') HD.heim.edit = false; HD.link.fast = t === 'fit' || t === 'home'; if (HD.link.fast) HD.link.soonYazio(); edit = false; page.style.animation = 'none'; void page.offsetWidth; page.style.animation = ''; page.scrollTop = 0; draw(); HD.video.lay(); mess(); }
 
   /* ---------- Blatt ---------- */
   function open(title, html, id) { cur = id || title; sheet.innerHTML = '<div class="sh" role="dialog" aria-label="' + esc(title) + '"><div class="ttl"><span>' + esc(title) + '</span><button data-a="close" aria-label="Schließen">' + ic('x', 24) + '</button></div>' + html + '</div>'; sheet.hidden = false; }
@@ -257,7 +258,7 @@
 
   /* ---------- Bilderrahmen ---------- */
   var framed = false;
-  function frame(on) { framed = on; $('#frame').hidden = !on; $('#page').hidden = $('#nav').hidden = $('#scrim').hidden = on; orbs(); if (on) frameTick(); }
+  function frame(on) { framed = on; $('#frame').hidden = !on; $('#page').hidden = $('#nav').hidden = $('#scrim').hidden = on; orbs(); HD.video.lay(); if (on) frameTick(); }
   function orbs() { HD.stimme.orb(); }
   function frameTick() { HD.heim.frame(); }
 
@@ -377,6 +378,7 @@
     var c = $('#clk'), n = clock(); if (framed && lastMin !== n) frameTick();
     if (lastMin !== n) { if (lastMin) HD.eventsOn(HD.day()).forEach(function (e) { if (e.time === n) { beep(); HD.toast((e.e || '📅') + ' Jetzt: ' + e.t); } }); lastMin = n; if (tab === 'home' && !cur) draw(); }
     if (sndEnd && Date.now() > sndEnd) { sndEnd = 0; stopSnd(); }
+    if (HD.video.on()) touched = Date.now();
     if (!framed && !cur && !HD.heim.edit && !HD.plus.busy() && HD.local('frameMin') && Date.now() - touched > HD.local('frameMin') * 6e4) frame(true);
     if (lastDraw !== n) { lastDraw = n; bg(); if (lastDay !== HD.day()) { lastDay = HD.day(); draw(); } }
     HD.plus.tick(); HD.heim.tick(); if (new Date().getSeconds() % 5 === 0) HD.solar.tick();
@@ -386,6 +388,6 @@
   HD.on(function (s) { if (s === 'sync') HA.watch(); if (s !== 'state' || tab === 'apps') soon(); });
   HA.onchange = function () { if (tab === 'smart' || tab === 'home') soon(); };
   HD.heim.stil();
-  HD.bg.start(); draw(); weather(); HA.connect(); HD.startSync(60); HD.plus.start(); HD.stimme.start();
+  HD.bg.start(); draw(); weather(); HA.connect(); HD.startSync(60); HD.plus.start(); HD.video.start(); HD.stimme.start();
   if (navigator.wakeLock) { var wl = function () { if (!document.hidden) navigator.wakeLock.request('screen').catch(function () { }); }; wl(); document.addEventListener('visibilitychange', wl); }
 })();
