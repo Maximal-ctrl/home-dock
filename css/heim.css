@@ -35,3 +35,13 @@
 .home .l .dateline,.home .l .nxt,.home .l .wxf,.home .l .wxd,.home .l .wx{text-shadow:0 1px 3px rgba(0,0,0,.6),0 0 14px rgba(0,0,0,.55)}
 .home .l{background:-webkit-radial-gradient(50% 50%,ellipse closest-side,rgba(0,0,0,.4),rgba(0,0,0,.28) 55%,rgba(0,0,0,0));background:radial-gradient(ellipse closest-side,rgba(0,0,0,.4),rgba(0,0,0,.28) 55%,rgba(0,0,0,0))}
 .home .l .wxf small,.home .l .wxd small{opacity:1;color:#e6f3ff;font-weight:500}
+@media (orientation:landscape) and (max-height:430px) and (max-width:760px){.home .l{margin-top:-6px}.home .l .dateline{margin-top:0}.home .l .nxt{margin-top:4px}.home .l .wxf{margin-top:4px}.home .l .hours{margin-top:4px}.home .l .hours em{min-height:0;line-height:1.1}}
+@media (orientation:landscape) and (max-height:430px) and (max-width:760px){.home .l>.ck-klassisch{font-size:96px}}
+/* Freie Anordnung */
+.home.frei{display:block;position:relative}.home.frei .bw{position:absolute;min-height:0;display:block;padding:0;flex:none;margin:0}.pinl{position:-webkit-sticky;position:sticky;top:0;height:0;z-index:1}.home.frei .bi{display:flex;flex-direction:column;align-items:stretch}.home.frei .bw.r .bi{display:block}.home.frei .bw.r .bi:after{content:"";display:table}
+.home.frei.al-m .l .bi{align-items:center}.home.frei.al-r .l .bi{align-items:flex-end}.hm{display:flow-root;width:100%}.home.frei .bw.l{padding:0}.home.frei .leer{display:none}
+.home.frei.ed{padding-bottom:110px;box-sizing:content-box}.ed .leer{display:block!important;font-size:13px}.ed .bi{pointer-events:none}.ed .bw{outline:1.5px dashed rgba(255,255,255,.6);outline-offset:-1px;border-radius:20px;cursor:move;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;min-height:30px!important}.ed .bw.sel{outline:2.5px solid var(--ak,#b9f3cf);z-index:3}.ed .bw.zug{z-index:4;opacity:.88}
+.hz{display:none;position:absolute;right:-9px;bottom:-9px;width:44px;height:44px;cursor:ew-resize}.hz:after{content:"";position:absolute;right:5px;bottom:5px;width:20px;height:20px;border-radius:50%;background:var(--ak,#b9f3cf);box-shadow:0 1px 6px rgba(0,0,0,.5)}.sel .hz{display:block}.hed b{flex:none;align-self:center;padding:0 8px 0 12px;font-size:14px;white-space:nowrap}
+@media (orientation:landscape) and (max-height:430px) and (max-width:760px){.home .l .ck-klassisch{font-size:96px}.home.frei .l{margin-top:0}}
+.edt #orb{display:none}
+.hm:after{content:"";display:table}

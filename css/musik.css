@@ -8,3 +8,4 @@
 #nav button{padding:0 14px}
 @media (max-width:480px){#nav button{padding:0 10px!important}#nav button.on span{margin-left:6px}.st-t.big{width:104px}.st-t.big em{font-size:18px}.rnow .mkeys button{width:50px;height:50px}.rnow .mkeys .big{width:66px;height:66px}}
 @media (min-width:1000px) and (min-height:600px){.st-g{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}.st-t.big{width:180px}.st-t em{font-size:18px}.st-t.big em{font-size:28px}}
+@media (orientation:landscape) and (max-height:430px){.rnow .mkeys{margin:14px 0 10px}.rnow .mkeys button{flex:none;width:50px;height:50px;min-height:50px;margin:0 3px;padding:0}.rnow .mkeys .big,.rnow .mkeys button:nth-child(3){width:60px;height:60px}}
